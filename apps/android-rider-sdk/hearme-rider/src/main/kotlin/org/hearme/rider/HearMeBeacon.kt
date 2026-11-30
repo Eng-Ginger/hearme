@@ -28,6 +28,8 @@ class HearMeBeacon(
     private val type: String = "e_bike",
     private val fleetKey: ByteArray = HearMeCodec.TEST_FLEET_KEY,
     private val clock: () -> Double = { System.currentTimeMillis() / 1000.0 },
+    /** Adds the adapter's Bluetooth name to the scan response (UUID 18 B + name <= 11 chars fits 31 B). */
+    private val includeName: Boolean = false,
 ) {
     private val advertiser: BluetoothLeAdvertiser? =
         (context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter?.bluetoothLeAdvertiser
@@ -35,6 +37,12 @@ class HearMeBeacon(
     private var last: Location? = null
     var packetsBuilt = 0L; private set
     var lastError: String? = null; private set
+    /** Rolling ID in the packet currently on air (hex). */
+    var rollingIdHex: String = ""; private set
+    /** Wall-clock ms when advertising was confirmed started, 0 while not advertising. */
+    var advertisingSinceMs = 0L; private set
+    val isAdvertising: Boolean get() = set != null
+    private var callback: AdvertisingSetCallback? = null
 
     /** Per-install secret, never broadcast; rolling IDs are derived from it every 10 minutes. */
     private val deviceSecret: ByteArray by lazy {
@@ -51,14 +59,16 @@ class HearMeBeacon(
         val fresh = loc != null && (System.currentTimeMillis() - loc.time) < 3000 && loc.hasAccuracy() && loc.accuracy < 20f
         val speed = if (loc != null && loc.hasSpeed()) loc.speed.toDouble() else null
         val heading = if (loc != null && loc.hasBearing() && (speed ?: 0.0) >= 1.0) loc.bearing.toDouble() else null
+        val rid = HearMeCodec.rollingId(deviceSecret, epoch)
+        rollingIdHex = HearMeCodec.bytesToHex(rid)
         val p = HearMeCodec.Packet(
             type = type,
-            rollingId = HearMeCodec.rollingId(deviceSecret, epoch),
+            rollingId = rid,
             speedRaw = HearMeCodec.speedToRaw(speed),
             headingRaw = HearMeCodec.headingToRaw(heading),
             gpsValid = fresh,
-            latE7 = loc?.let { Math.round(it.latitude * 1e7).toInt() },
-            lonE7 = loc?.let { Math.round(it.longitude * 1e7).toInt() },
+            latE7 = if (fresh) Math.round(loc!!.latitude * 1e7).toInt() else null,
+            lonE7 = if (fresh) Math.round(loc!!.longitude * 1e7).toInt() else null,
         )
         packetsBuilt++
         return HearMeCodec.encode(p, fleetKey, epoch)
@@ -81,26 +91,31 @@ class HearMeBeacon(
             .setInterval(AdvertisingSetParameters.INTERVAL_LOW)         // ~100 ms
             .setTxPowerLevel(AdvertisingSetParameters.TX_POWER_HIGH)
             .build()
-        val scanResponse = AdvertiseData.Builder().addServiceUuid(ParcelUuid.fromString(HearMeCodec.SERVICE_UUID)).build()
-        adv.startAdvertisingSet(params, advertiseData(buildBody()), scanResponse, null, null, object : AdvertisingSetCallback() {
+        val scanResponse = AdvertiseData.Builder().addServiceUuid(ParcelUuid.fromString(HearMeCodec.SERVICE_UUID))
+            .setIncludeDeviceName(includeName).build()
+        val cb = object : AdvertisingSetCallback() {
             override fun onAdvertisingSetStarted(s: AdvertisingSet?, txPower: Int, status: Int) {
-                if (status == ADVERTISE_SUCCESS) set = s else lastError = "advertising failed: status $status"
+                if (status == ADVERTISE_SUCCESS) { set = s; advertisingSinceMs = System.currentTimeMillis(); lastError = null }
+                else lastError = "advertising failed: status $status"
             }
-            override fun onAdvertisingSetStopped(s: AdvertisingSet?) { set = null }
-        })
+            override fun onAdvertisingSetStopped(s: AdvertisingSet?) { set = null; advertisingSinceMs = 0L }
+        }
+        callback = cb
+        adv.startAdvertisingSet(params, advertiseData(buildBody()), scanResponse, null, null, cb)
         return true
     }
 
     /** Feed each new GPS fix; the advertised packet is rebuilt (speed, heading, position, rolling ID). */
     @SuppressLint("MissingPermission")
-    fun update(location: Location) {
-        last = location
+    fun update(location: Location?) {
+        if (location != null) last = location
         set?.setAdvertisingData(advertiseData(buildBody()))
     }
 
     @SuppressLint("MissingPermission")
     fun stop() {
-        set?.let { advertiser?.stopAdvertisingSet(object : AdvertisingSetCallback() {}) }
-        set = null
+        // must pass the same callback that started the set, otherwise Android keeps advertising
+        callback?.let { advertiser?.stopAdvertisingSet(it) }
+        callback = null; set = null; advertisingSinceMs = 0L
     }
 }

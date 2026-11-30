@@ -1,0 +1,49 @@
+name: Android field test APK
+
+on:
+  push:
+    branches: [field-test]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-field-test
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/android-rider-sdk
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Rider SDK unit tests
+        run: ./gradlew --no-daemon :hearme-rider:testDebugUnitTest
+      - name: Build debug APK
+        run: ./gradlew --no-daemon :sample:assembleDebug
+      - name: Rename APK
+        run: cp sample/build/outputs/apk/debug/sample-debug.apk "$GITHUB_WORKSPACE/HearMe-Rider.apk"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-reports
+          path: apps/android-rider-sdk/hearme-rider/build/reports/tests/
+          if-no-files-found: ignore
+      - name: Publish pre-release field-test-apk
+        working-directory: ${{ github.workspace }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete field-test-apk --yes --cleanup-tag || true
+          gh release create field-test-apk HearMe-Rider.apk \
+            --prerelease --target "$GITHUB_SHA" --title "field-test-apk" \
+            --notes "HearMe Rider field-test build from ${GITHUB_SHA::7} ($(date -u '+%Y-%m-%d %H:%M UTC')). See docs/field_test/HOW_TO_TEST.md."
