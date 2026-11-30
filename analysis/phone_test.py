@@ -244,6 +244,9 @@ def write_md(path, a, cal, mc_res, orig, seed, n, labels, n_orig):
     if a["walkup"]:
         w = a["walkup"]
         L.append(f"- **Walk-up from 70 m:** first seen at {', '.join(f'{x:g}' for x in w)} m (mean {np.mean(w):.0f} m).")
+    obs = os.path.join(FT, "observations.md")
+    if os.path.exists(obs):
+        L += ["", "## Field notes", "", open(obs, encoding="utf-8").read().strip()]
     L += ["", "## Simulation vs measurement", "", "| parameter | simulation | measured / calibrated |", "|---|---|---|"]
     names = dict(tx_power_1m_dbm="RSSI at 1 m (dBm)", path_loss_n="path-loss exponent n", body_loss_pocket_db="pocket body loss (dB)",
                  shadowing_sigma_db="shadowing σ (dB)", sensitivity_dbm="receiver sensitivity (dBm)")
@@ -267,7 +270,9 @@ def write_md(path, a, cal, mc_res, orig, seed, n, labels, n_orig):
     L += ["", "## Limits", "",
           "- One pair of phones, one place, one day. Other phones and streets will differ by several dB.",
           "- The beacon was a phone, not the +10 dBm HearMe hardware. Real e-bike beacons should reach farther.",
-          "- Pocket loss was measured with the body fully blocking the path (worst angle), which is what the simulation's value means.", ""]
+          "- Only one median per distance; the fit rests on few points, and one weak spot (30 m) pulls it noticeably.",
+          ("- Pocket loss was measured with the body fully blocking the path (worst angle), which is what the simulation's value means."
+           if a["pocket_loss_db"] is not None else "- Pocket loss was not measured; the simulation's 10 dB assumption is still unchecked."), ""]
     open(path, "w", encoding="utf-8").write("\n".join(L))
 
 

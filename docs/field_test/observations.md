@@ -1,0 +1,7 @@
+- **Setup:** Phone A (Android, HearMe Rider) held upright at chest height by a person; Phone B (iPhone, nRF Connect) in hand at chest height. Outdoors, paved area, at night. Each value is the median RSSI over 10–20 s.
+- **Excluded from the fit:** the 1 m "bonnet" reading (−80 dBm), taken with Phone A lying flat on a metal car bonnet. The metal changes the antenna pattern.
+- **Packet rate:** at close range the iPhone received a packet about every 120 ms. That is about 8 of the 10 sent each second.
+- **Range:** reception continued to about 70 m, close to the edge of range (about 6 packets in 15 s). The 30 m reading (−95 dBm, about 5 packets in 12 s) was a local weak spot, weaker than at 50 m. This shows how much real signals vary from place to place.
+- **Walk-back:** after the 70 m reading no packets arrived for about 50 s. Then the signal came back at about −92 dBm and rose smoothly to about −72 dBm while walking back toward Phone A. This is the rising "approaching" trend the receiver uses. Distances during the walk-back were not measured.
+- **iOS:** the iPhone received the HearMe 128-bit service UUID from the scan response. iOS needs this for background scanning. Background mode itself has not been tested yet.
+- **Pocket test:** not included in this data set, so the simulation's pocket loss (10 dB) is kept.

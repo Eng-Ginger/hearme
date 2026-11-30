@@ -1,0 +1,161 @@
+{
+ "meta": {
+  "label": "SIMULATED with radio parameters CALIBRATED from REAL phone measurements",
+  "base_seed": 20270101,
+  "n": 2000,
+  "calibrated_radio": {
+   "tx_power_1m_dbm": -68.9,
+   "path_loss_n": 1.37,
+   "shadowing_sigma_db": 3.6
+  },
+  "fit": {
+   "p1m": -68.91370140781676,
+   "n": 1.3666038340694147,
+   "resid_sd": 4.159297659537369
+  }
+ },
+ "main": {
+  "rssi": {
+   "n": 2000,
+   "lead_mean_s": 7.287823712926414,
+   "lead_median_s": 6.403802618873819,
+   "lead_p10_s": 2.918611296520588,
+   "lead_p90_s": 12.724304436655835,
+   "warned_share": 0.9985,
+   "sustained_mean_s": 3.910635611877954,
+   "sustained_median_s": 3.6368097093447815,
+   "share_sustained_ge3": 0.6125,
+   "share_sustained_ge3_ci": [
+    0.5909525317275776,
+    0.633616132627349
+   ],
+   "n_exposed_at_crit": 1376,
+   "exposed_lead_median_s": 6.860186189728658,
+   "exposed_share_ge3": 0.9273255813953488,
+   "exposed_share_sustained_ge3": 0.6824127906976745,
+   "exposed_by_lane": {
+    "near": {
+     "n": 671,
+     "share_ge3": 0.9076005961251863,
+     "share_sustained_ge3": 0.646795827123696
+    },
+    "far": {
+     "n": 705,
+     "share_ge3": 0.9460992907801419,
+     "share_sustained_ge3": 0.7163120567375887
+    }
+   },
+   "exposed_share_ge3_ci": [
+    0.9123868755259115,
+    0.9398849506543512
+   ],
+   "share_ge3": 0.8935,
+   "share_ge3_ci": [
+    0.8792182265729673,
+    0.9062730571929309
+   ],
+   "n_ge3": 1787,
+   "conflicts": 206,
+   "conflicts_per_1000": 103.0,
+   "conflicts_per_1000_ci": [
+    90.43075862190398,
+    117.09137694337763
+   ],
+   "conflicts_with_critical": 57,
+   "conflicts_far_lane": 48,
+   "conflicts_alert_before_step": 127,
+   "conflicts_while_retreating": 104,
+   "conflicts_forced": 52,
+   "conflict_after_step_median_s": 4.099999999999767,
+   "false_alarms_per_attempt": 8.4765,
+   "false_alarms_per_attempt_ci": [
+    7.98491353023542,
+    8.968086469764579
+   ],
+   "share_attempts_with_false_alarm": 0.6735,
+   "alert_events_per_attempt": 29.7025,
+   "wait_mean_s": 27.064400000000035,
+   "wait_mean_ci": [
+    25.917600937760096,
+    28.211199062239974
+   ],
+   "wait_median_s": 18.149999999999988,
+   "forced_share": 0.059,
+   "retreats_per_attempt": 1.752,
+   "fast_passes": 2737,
+   "fast_passes_with_urgent": 2736,
+   "urgent_per_fast_pass": 0.999634636463281
+  },
+  "gps": {
+   "n": 2000,
+   "lead_mean_s": 7.618818073577222,
+   "lead_median_s": 8.01026380559545,
+   "lead_p10_s": 5.569557548585751,
+   "lead_p90_s": 9.205501827227325,
+   "warned_share": 0.994,
+   "sustained_mean_s": 7.114017070259202,
+   "sustained_median_s": 7.674224394921929,
+   "share_sustained_ge3": 0.9605,
+   "share_sustained_ge3_ci": [
+    0.9510433072434572,
+    0.9681910921827086
+   ],
+   "n_exposed_at_crit": 1051,
+   "exposed_lead_median_s": 8.143525311657399,
+   "exposed_share_ge3": 0.9857278782112274,
+   "exposed_share_sustained_ge3": 0.972407231208373,
+   "exposed_by_lane": {
+    "near": {
+     "n": 527,
+     "share_ge3": 0.9962049335863378,
+     "share_sustained_ge3": 0.9848197343453511
+    },
+    "far": {
+     "n": 524,
+     "share_ge3": 0.9751908396946565,
+     "share_sustained_ge3": 0.9599236641221374
+    }
+   },
+   "exposed_share_ge3_ci": [
+    0.9765858866382141,
+    0.9913320799942443
+   ],
+   "share_ge3": 0.9815,
+   "share_ge3_ci": [
+    0.9746052332195922,
+    0.9865486502194931
+   ],
+   "n_ge3": 1963,
+   "conflicts": 8,
+   "conflicts_per_1000": 4.0,
+   "conflicts_per_1000_ci": [
+    2.028246596492413,
+    7.8734643364538925
+   ],
+   "conflicts_with_critical": 3,
+   "conflicts_far_lane": 3,
+   "conflicts_alert_before_step": 4,
+   "conflicts_while_retreating": 5,
+   "conflicts_forced": 0,
+   "conflict_after_step_median_s": 6.099999999999653,
+   "false_alarms_per_attempt": 0.028,
+   "false_alarms_per_attempt_ci": [
+    0.020010577960025495,
+    0.0359894220399745
+   ],
+   "share_attempts_with_false_alarm": 0.025,
+   "alert_events_per_attempt": 5.053,
+   "wait_mean_s": 6.9046,
+   "wait_mean_ci": [
+    6.613024309785351,
+    7.196175690214649
+   ],
+   "wait_median_s": 3.800000000000002,
+   "forced_share": 0.0,
+   "retreats_per_attempt": 0.1965,
+   "fast_passes": 1053,
+   "fast_passes_with_urgent": 1047,
+   "urgent_per_fast_pass": 0.9943019943019943
+  }
+ }
+}

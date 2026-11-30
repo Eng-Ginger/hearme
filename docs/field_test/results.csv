@@ -1,1 +1,10 @@
 distance_m,position,rssi_dbm,notes
+1,bonnet,-80,Phone A lying flat on a metal car bonnet; exclude from fit
+1,hand,-70,range about -60 to -80
+5,hand,-73,range about -65 to -80
+10,hand,-84,range about -80 to -88
+15,hand,-88,noticeably fewer packets
+20,hand,-86,range about -80 to -93
+30,hand,-95,weak spot (likely obstruction or fading); about 5 packets in 12 s
+50,hand,-87,range about -80 to -93; about 15 packets in 18 s
+70,hand,-94,near the edge of range; about 6 packets in 15 s
