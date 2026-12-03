@@ -7,49 +7,64 @@ export interface Inputs {
   vehicles: { shared: number | null; delivery: number | null; private: number | null };
   fleetPct: number;                         // % of shared + delivery vehicles with HearMe
   privatePct: number;                       // % of private e-scooters / e-bikes with HearMe
-  receiverPct: number;                      // % of pedestrians with a receiver
+  population: number;
+  blindPct: number;                         // blind and low-vision people, % of population (all are receivers)
+  appPct: number;                           // other people using the free phone app, % of population ($0)
+  noPhonePct: number;                       // % of blind / low-vision people without a smartphone -> wristband
   effectivenessPct: number;                 // real-world effectiveness, max 94
-  population: number;                       // pedestrians who could carry a receiver
   beaconCost: number;                       // $ per beacon (delivery bikes use the phone SDK: $0)
   wristbandCost: number;                    // $ per wristband
-  wristbandPct: number;                     // % of receivers that need a wristband (rest use their phone)
+  years: number;                            // years of use
   value: Record<Sev, number>;               // $ value of preventing one casualty
 }
 
 export interface Results {
   vehicleAdoption: number;                  // 0..1, weighted by vehicle counts
-  adoptionFromCounts: boolean;              // false: no counts entered, private % used
-  avoided: Record<Sev, number>;
-  avoidedTotal: number;
+  receivers: number;                        // people carrying a receiver
+  receiverShare: number;                    // receivers / population
+  avoided: Record<Sev, number>;             // per year
+  avoidedTotal: number;                     // per year
   beaconCostTotal: number;
   wristbandCostTotal: number;
   upfrontCost: number;
-  costPerInjuryAvoided: number | null;
+  costPerYear: number;                      // upfront cost / years
+  costPerInjuryAvoided: number | null;      // upfront cost / injuries avoided over the years
+  costPerProtectedPerson: number | null;    // upfront cost / receivers
   yearlyBenefit: number;
-  bcr: number | null;                       // yearly benefit / upfront cost
+  totalBenefit: number;                     // yearly benefit x years
+  bcr: number | null;                       // total benefit over the years / upfront cost
 }
 
-export function calculate(i: Inputs): Results {
+/** null when no vehicle numbers are entered: the vehicle side cannot be estimated. */
+export function calculate(i: Inputs): Results | null {
   const sh = i.vehicles.shared ?? 0, de = i.vehicles.delivery ?? 0, pr = i.vehicles.private ?? 0;
   const total = sh + de + pr;
+  if (!(total > 0)) return null;
   const fleet = i.fleetPct / 100, priv = i.privatePct / 100;
-  const adoptionFromCounts = total > 0;
-  const vehicleAdoption = adoptionFromCounts ? ((sh + de) * fleet + pr * priv) / total : priv;
-  const k = vehicleAdoption * (i.receiverPct / 100) * (i.effectivenessPct / 100);
+  const vehicleAdoption = ((sh + de) * fleet + pr * priv) / total;
+  const blind = i.population * (i.blindPct / 100);
+  const receivers = blind + i.population * (i.appPct / 100);
+  const receiverShare = i.population > 0 ? receivers / i.population : 0;
+  const k = vehicleAdoption * receiverShare * (i.effectivenessPct / 100);
   const avoided = { fatal: i.injuries.fatal * k, serious: i.injuries.serious * k, slight: i.injuries.slight * k };
   const avoidedTotal = avoided.fatal + avoided.serious + avoided.slight;
   // delivery bikes broadcast from the rider's phone (SDK): no beacon hardware
   const beaconCostTotal = (sh * fleet + pr * priv) * i.beaconCost;
-  const wristbandCostTotal = i.population * (i.receiverPct / 100) * (i.wristbandPct / 100) * i.wristbandCost;
+  // wristbands only for blind / low-vision people without a smartphone; app users cost nothing
+  const wristbandCostTotal = blind * (i.noPhonePct / 100) * i.wristbandCost;
   const upfrontCost = beaconCostTotal + wristbandCostTotal;
+  const years = Math.max(1, i.years);
   const yearlyBenefit = SEVS.reduce((s, v) => s + avoided[v] * i.value[v], 0);
+  const totalBenefit = yearlyBenefit * years;
   return {
-    vehicleAdoption, adoptionFromCounts, avoided, avoidedTotal, beaconCostTotal, wristbandCostTotal, upfrontCost,
-    costPerInjuryAvoided: avoidedTotal > 0 ? upfrontCost / avoidedTotal : null,
-    yearlyBenefit,
-    bcr: upfrontCost > 0 ? yearlyBenefit / upfrontCost : null,
+    vehicleAdoption, receivers, receiverShare, avoided, avoidedTotal, beaconCostTotal, wristbandCostTotal, upfrontCost,
+    costPerYear: upfrontCost / years,
+    costPerInjuryAvoided: avoidedTotal > 0 ? upfrontCost / (avoidedTotal * years) : null,
+    costPerProtectedPerson: receivers > 0 ? upfrontCost / receivers : null,
+    yearlyBenefit, totalBenefit,
+    bcr: upfrontCost > 0 ? totalBenefit / upfrontCost : null,
   };
 }
 
 export const usd = (x: number): string =>
-  x >= 1e6 ? `$${(x / 1e6).toFixed(2)}M` : x >= 1e4 ? `$${Math.round(x / 1e3)}k` : `$${Math.round(x).toLocaleString("en-US")}`;
+  x >= 1e6 ? `$${(x / 1e6).toFixed(2)}M` : x >= 1e4 ? `$${Math.round(x / 1e3)}k` : x >= 100 ? `$${Math.round(x).toLocaleString("en-US")}` : `$${x.toFixed(2)}`;

@@ -17,13 +17,19 @@ injuries avoided = pedestrian injuries per year
 ```
 
 - **Share of vehicles carrying HearMe** = (shared + delivery) × fleet % + private × private %, divided by
-  all vehicles. If no vehicle numbers are entered (Great Britain preset), the private % is used.
+  all vehicles. If no vehicle numbers are entered (Great Britain preset), the page shows
+  "Enter vehicle numbers" instead of results.
+- **Share of pedestrians carrying a receiver** = (blind and low-vision people + other people using the
+  free app) ÷ population. All blind and low-vision people count as receivers.
 - **Upfront cost** = beacons for shared and private vehicles × beacon cost (delivery bikes use the
-  rider-phone SDK: $0) + population × receiver % × wristband share × wristband cost. Phone-app users cost
-  nothing.
-- **Cost per injury avoided** = upfront cost ÷ injuries avoided in one year.
-- **Yearly benefit** = Σ injuries avoided × value of preventing that casualty.
-- **Benefit-to-cost ratio** = yearly benefit ÷ upfront cost.
+  rider-phone SDK: $0) + wristbands for blind and low-vision people without a smartphone × wristband
+  cost. Nobody else gets a wristband; app users cost nothing.
+- **Yearly benefit** = Σ injuries avoided per year × value of preventing that casualty.
+- **Total benefit** = yearly benefit × years of use.
+- **Cost per year** = upfront cost ÷ years of use.
+- **Cost per injury avoided** = upfront cost ÷ injuries avoided over the years of use.
+- **Benefit-to-cost ratio** = total benefit over the years of use ÷ upfront cost.
+- **Cost per protected person** = upfront cost ÷ receivers.
 
 Not counted: running costs, installation, maintenance, battery replacement, app development, and
 any benefit to riders or to people other than pedestrians.
@@ -34,10 +40,13 @@ any benefit to riders or to people other than pedestrians.
 |---|---|---|
 | Fleet vehicles with HearMe | 80% | Operators can be required to fit it (permit condition) |
 | Private vehicles with HearMe | 30% | Voluntary, so much lower |
-| Pedestrians with a receiver | 5% | Quick choices: 2% (blind and low-vision only), 25% (offered to everyone) |
+| Blind and low-vision people | 1% of population (**assumption**) | All are receivers. Context: 6.3% of Dubai residents aged 40+ have some vision impairment, 2.1% moderate or blind ([PMC9078847](https://pmc.ncbi.nlm.nih.gov/articles/PMC9078847/)) |
+| Other people using the free app | 0% (slider up to 25%) | Cost $0 |
+| Blind and low-vision people without a smartphone | 20% | Only they get a wristband |
 | Real-world effectiveness | 50% (max 94%) | 94% is our simulation result. Real streets are worse: phones in pockets and bags, missed packets, people who do not react or ignore a warning, riders who do not yield. Our real two-phone test (4.2 dB scatter) already raised simulated conflicts |
 | Beacon | $1; delivery bikes $0 | Added cost inside a vehicle that already has Bluetooth (`docs/bom.md`); delivery riders use the phone SDK |
-| Wristband | $4, for 20% of receivers | The rest use the free phone app |
+| Wristband | $4 | |
+| Years of use | 5 | |
 | Value of preventing a casualty | fatal $2.4M, serious $275k, slight $20k | UK DfT RAS60001 (2012 prices, converted to US$) |
 
 **Dubai pedestrian share is an assumption.** Dubai publishes e-scooter and bicycle casualties for all
@@ -48,22 +57,25 @@ were pedestrians (15.7%). Dubai's "moderate" and "minor" injuries are counted as
 and e-bikes is unknown.
 
 **Both sides must carry HearMe.** Because the formula multiplies vehicle adoption by receiver adoption,
-low uptake on either side cuts the effect sharply. With the defaults, fewer than one pedestrian
-injury per year is avoided in Dubai, and the wristbands dominate the cost.
+low uptake on either side cuts the effect sharply.
 
-## Default results (as shown on the page)
+## Results (as shown on the page)
 
-| Output | Dubai | Great Britain |
+Dubai with the defaults; Great Britain with test vehicle numbers (23,000 shared e-scooters, 0 delivery
+bikes, 750,000 private e-scooters; these are test values, not published counts) and the defaults.
+
+| Output | Dubai | Great Britain (test values) |
 |---|---|---|
 | Pedestrian injuries per year (fatal / serious / slight) | 1.57 / 2.67 / 37.95 | 1 / 59 / 158 |
-| Share of vehicles carrying HearMe | 58.7% | 30% (no vehicle numbers) |
-| Injuries avoided per year | 0.62 (0.02 / 0.04 / 0.56) | 1.64 (0.01 / 0.44 / 1.19) |
-| Upfront cost (beacons / wristbands) | $200k ($17k / $183k) | $2.69M ($0 / $2.69M) |
-| Cost per injury avoided | $323k | $1.65M |
-| Yearly benefit | $77k | $163k |
-| Benefit-to-cost ratio | 0.39 | 0.06 |
-
-Great Britain's beacon cost is $0 only because no vehicle numbers are set. Enter your city's numbers.
+| Share of vehicles / pedestrians carrying HearMe | 58.7% / 1.0% | 31.5% / 1.0% |
+| Injuries avoided per year | 0.12 (0.00 / 0.01 / 0.11) | 0.34 (0.00 / 0.09 / 0.25) |
+| Yearly benefit | $15k | $34k |
+| Total benefit over 5 years | $77k | $171k |
+| Upfront cost (beacons / wristbands) | $54k ($17k / $37k) | $782k ($243k / $539k) |
+| Cost per year (5 years) | $11k | $156k |
+| Cost per injury avoided (5 years) | $87k | $456k |
+| Benefit-to-cost ratio (5-year benefit ÷ upfront cost) | 1.44 | 0.22 |
+| Cost per protected person | $1.17 (45,800 receivers) | $1.16 (673,536 receivers) |
 
 ## Sources
 
@@ -81,5 +93,4 @@ Great Britain's beacon cost is $0 only because no vehicle numbers are set. Enter
 | Context: UAE major e-scooter accidents up 97% in 2025 (61 to 120) | https://www.thenationalnews.com/news/uae/2026/09/03/dubai-police-impound-more-than-13650-e-scooters-this-year-in-crackdown-on-reckless-riding/ |
 | Context: 6.3% of Dubai residents aged 40+ have vision impairment or blindness | https://pmc.ncbi.nlm.nih.gov/articles/PMC9078847/ |
 
-Population is used only to size the wristband cost; it was not in the original brief, so its sources were
-added here.
+Population sets the number of receivers (blind and low-vision people and app users) and so the wristband cost.

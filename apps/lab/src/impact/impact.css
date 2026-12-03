@@ -52,3 +52,4 @@ legend { font-weight: 700; font-size: 14.5px; padding: 0 0 4px; }
   .im-big { font-size: 18px; }
   .im-row input[type="number"] { width: 104px; }
 }
+.im-empty { font-size: 17px; font-weight: 700; padding: 14px 0; margin: 0; }

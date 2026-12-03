@@ -13,8 +13,9 @@ function fromPreset(id: PresetId): Inputs {
   return {
     injuries: { fatal: r2(p.casualties.fatal * sh), serious: r2(p.casualties.serious * sh), slight: r2(p.casualties.slight * sh) },
     vehicles: { shared: p.vehicles.shared.value, delivery: p.vehicles.delivery.value, private: p.vehicles.private.value },
-    fleetPct: 80, privatePct: 30, receiverPct: 5, effectivenessPct: 50,
-    population: p.population.value, beaconCost: 1, wristbandCost: 4, wristbandPct: 20,
+    fleetPct: 80, privatePct: 30, effectivenessPct: 50,
+    population: p.population.value, blindPct: 1, appPct: 0, noPhonePct: 20,
+    beaconCost: 1, wristbandCost: 4, years: 5,
     value: { fatal: VOP.fatal, serious: VOP.serious, slight: VOP.slight },
   };
 }
@@ -80,22 +81,26 @@ export function ImpactPage() {
                 onChange={(v) => set({ injuries: { ...inp.injuries, [s]: v ?? 0 } })} />)}
             </fieldset>
             <fieldset><legend>2. Vehicles in the city</legend>
-              {preset === "gb" && <p className="im-warn">Set your city's numbers: Great Britain has no published counts. Until then, vehicle adoption uses the private % and beacon costs are not counted.</p>}
-              <Field label="Shared e-scooters" value={inp.vehicles.shared} min={0} max={100000} step={100} nullable onChange={(v) => set({ vehicles: { ...inp.vehicles, shared: v } })} />
+              {!res && <p className="im-warn">Enter your city's vehicle numbers: none are published for this preset, so there are no results yet.</p>}
+              <Field label="Shared e-scooters" value={inp.vehicles.shared} min={0} max={200000} step={100} nullable onChange={(v) => set({ vehicles: { ...inp.vehicles, shared: v } })} />
               <Field label="Delivery bikes" value={inp.vehicles.delivery} min={0} max={200000} step={500} nullable note="Rider-phone SDK: no beacon hardware, $0" onChange={(v) => set({ vehicles: { ...inp.vehicles, delivery: v } })} />
-              <Field label="Private e-scooters / e-bikes" value={inp.vehicles.private} min={0} max={500000} step={1000} nullable onChange={(v) => set({ vehicles: { ...inp.vehicles, private: v } })} />
+              <Field label="Private e-scooters / e-bikes" value={inp.vehicles.private} min={0} max={2000000} step={1000} nullable onChange={(v) => set({ vehicles: { ...inp.vehicles, private: v } })} />
             </fieldset>
             <fieldset><legend>3. Vehicles carrying HearMe</legend>
               <Field label="Fleets (shared + delivery)" unit="%" value={inp.fleetPct} min={0} max={100} step={1} onChange={(v) => set({ fleetPct: v ?? 0 })} />
               <Field label="Private" unit="%" value={inp.privatePct} min={0} max={100} step={1} onChange={(v) => set({ privatePct: v ?? 0 })} />
             </fieldset>
             <fieldset><legend>4. Pedestrians carrying a HearMe receiver</legend>
-              <Field label="Share of pedestrians" unit="%" value={inp.receiverPct} min={0} max={100} step={0.5} onChange={(v) => set({ receiverPct: v ?? 0 })} />
-              <div className="im-quick" role="group" aria-label="Receiver quick choices">
-                <button onClick={() => set({ receiverPct: 2 })}>Blind and low-vision only (2%)</button>
-                <button onClick={() => set({ receiverPct: 25 })}>Offered to everyone (25%)</button>
-              </div>
               <Field label="Population" value={inp.population} min={0} max={100000000} step={10000} onChange={(v) => set({ population: v ?? 0 })} />
+              <Field label="Blind and low-vision people" unit="% of population" value={inp.blindPct} min={0} max={10} step={0.1}
+                note="ASSUMPTION: 1%. All of them count as receivers. Context: 6.3% of Dubai residents aged 40+ have some vision impairment, 2.1% moderate or blind (PMC9078847)."
+                onChange={(v) => set({ blindPct: v ?? 0 })} />
+              <Field label="Other people using the free app" unit="% of population" value={inp.appPct} min={0} max={25} step={0.5}
+                note="Phone app, $0." onChange={(v) => set({ appPct: v ?? 0 })} />
+              <div className="im-quick" role="group" aria-label="Receiver quick choices">
+                <button onClick={() => set({ appPct: 0 })}>Blind and low-vision only</button>
+                <button onClick={() => set({ appPct: 25 })}>Offered to everyone (25% app)</button>
+              </div>
             </fieldset>
             <fieldset><legend>5. Real-world effectiveness</legend>
               <Field label="Effectiveness" unit="%" value={inp.effectivenessPct} min={0} max={94} step={1}
@@ -105,7 +110,9 @@ export function ImpactPage() {
             <fieldset><legend>6. Costs</legend>
               <Field label="Beacon (shared and private vehicles)" unit="$" value={inp.beaconCost} min={0} max={20} step={0.5} onChange={(v) => set({ beaconCost: v ?? 0 })} />
               <Field label="Wristband" unit="$" value={inp.wristbandCost} min={0} max={50} step={0.5} onChange={(v) => set({ wristbandCost: v ?? 0 })} />
-              <Field label="Receivers needing a wristband" unit="%" value={inp.wristbandPct} min={0} max={100} step={1} note="The rest use the free phone app." onChange={(v) => set({ wristbandPct: v ?? 0 })} />
+              <Field label="Blind and low-vision people without a smartphone" unit="%" value={inp.noPhonePct} min={0} max={100} step={1}
+                note="Only they get a wristband. Everyone else uses the free phone app." onChange={(v) => set({ noPhonePct: v ?? 0 })} />
+              <Field label="Years of use" value={inp.years} min={1} max={15} step={1} onChange={(v) => set({ years: v ?? 1 })} />
             </fieldset>
             <fieldset><legend>7. Value of preventing one casualty</legend>
               {SEVS.map((s) => <Field key={s} label={SEV_LABEL[s]} unit="$" value={inp.value[s]} min={0} max={s === "fatal" ? 10000000 : s === "serious" ? 1000000 : 100000} step={1000}
@@ -115,23 +122,26 @@ export function ImpactPage() {
           </section>
 
           <section className="im-results" aria-labelledby="h-out">
-            <h2 id="h-out">Results per year</h2>
+            <h2 id="h-out">Results</h2>
             <div aria-live="polite" aria-atomic="true" className="im-live" data-testid="results">
-              <dl>
+              {!res ? <p className="im-warn im-empty" data-k="empty">Enter vehicle numbers to see results.</p> : <dl>
                 <div><dt>Injuries avoided per year</dt><dd data-k="avoided">{fmtN(res.avoidedTotal)}</dd></div>
                 <div className="im-sub"><dt>Fatal / serious / slight</dt><dd data-k="bysev">{SEVS.map((s) => fmtN(res.avoided[s])).join(" / ")}</dd></div>
+                <div><dt>Yearly benefit</dt><dd data-k="benefit">{usd(res.yearlyBenefit)}</dd></div>
+                <div><dt>Total benefit over {inp.years} years</dt><dd data-k="total">{usd(res.totalBenefit)}</dd></div>
                 <div><dt>Upfront cost</dt><dd data-k="cost">{usd(res.upfrontCost)}</dd></div>
                 <div className="im-sub"><dt>Beacons / wristbands</dt><dd data-k="costsplit">{usd(res.beaconCostTotal)} / {usd(res.wristbandCostTotal)}</dd></div>
-                <div><dt>Cost per injury avoided</dt><dd data-k="cpi">{res.costPerInjuryAvoided === null ? "n/a" : usd(res.costPerInjuryAvoided)}</dd></div>
-                <div><dt>Yearly benefit</dt><dd data-k="benefit">{usd(res.yearlyBenefit)}</dd></div>
-                <div><dt>Benefit-to-cost ratio</dt><dd data-k="bcr">{res.bcr === null ? "n/a" : res.bcr.toFixed(2)}</dd></div>
-              </dl>
+                <div><dt>Cost per year ({inp.years} years)</dt><dd data-k="peryear">{usd(res.costPerYear)}</dd></div>
+                <div><dt>Cost per injury avoided ({inp.years} years)</dt><dd data-k="cpi">{res.costPerInjuryAvoided === null ? "n/a" : usd(res.costPerInjuryAvoided)}</dd></div>
+                <div><dt>Benefit-to-cost ratio ({inp.years}-year benefit ÷ upfront cost)</dt><dd data-k="bcr">{res.bcr === null ? "n/a" : res.bcr.toFixed(2)}</dd></div>
+                <div className="im-sub"><dt>Cost per protected person ({Math.round(res.receivers).toLocaleString("en-US")} receivers)</dt><dd data-k="cpp">{res.costPerProtectedPerson === null ? "n/a" : usd(res.costPerProtectedPerson)}</dd></div>
+              </dl>}
             </div>
             <div className="im-formula">
               <h3>How it is calculated</h3>
               <p>Injuries avoided = injuries per year × share of vehicles carrying HearMe × share of pedestrians carrying a receiver × real-world effectiveness, for each severity.</p>
-              <p>Share of vehicles carrying HearMe = {res.adoptionFromCounts ? "fleet % for shared and delivery vehicles and private % for private ones, weighted by their numbers" : "private % (no vehicle numbers entered)"}: <b>{(res.vehicleAdoption * 100).toFixed(1)}%</b>.</p>
-              <p>Upfront cost = beacons for shared and private vehicles (delivery bikes use the rider-phone SDK, $0) + wristbands for the share of receivers that need one. Cost per injury avoided = upfront cost ÷ injuries avoided in one year. Yearly benefit = injuries avoided × value of preventing each casualty. Benefit-to-cost ratio = yearly benefit ÷ upfront cost.</p>
+              <p>Share of vehicles carrying HearMe = fleet % for shared and delivery vehicles and private % for private ones, weighted by their numbers{res ? <>: <b>{(res.vehicleAdoption * 100).toFixed(1)}%</b></> : null}. Share of pedestrians with a receiver = (blind and low-vision people + app users) ÷ population{res ? <>: <b>{(res.receiverShare * 100).toFixed(1)}%</b></> : null}.</p>
+              <p>Upfront cost = beacons for shared and private vehicles (delivery bikes use the rider-phone SDK, $0) + wristbands for blind and low-vision people without a smartphone. App users cost nothing. Yearly benefit = injuries avoided × value of preventing each casualty. Benefit-to-cost ratio = yearly benefit × years of use ÷ upfront cost. Cost per year = upfront cost ÷ years. Cost per injury avoided = upfront cost ÷ injuries avoided over the years. Cost per protected person = upfront cost ÷ receivers.</p>
               <p>Running costs, the phone app, installation and maintenance are not counted. Both sides (vehicle and pedestrian) must carry HearMe, so low adoption on either side cuts the effect a lot.</p>
             </div>
           </section>

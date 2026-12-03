@@ -37,10 +37,15 @@ for (let i = 0; i < 20 && !reached; i++) {
 if (!reached) fail("GB preset not reachable by keyboard");
 await page.keyboard.press("Enter");
 await page.waitForFunction(() => document.querySelector("button[aria-pressed=true]")?.textContent === "Great Britain");
+// blank vehicle numbers: no results, just the prompt
+if (!(await page.$("[data-testid=results] [data-k=empty]"))) fail("GB without vehicle numbers should ask for them");
+// GB test values: 23,000 shared e-scooters, 0 delivery bikes, 750,000 private e-scooters
+for (const [name, v] of [["Shared e-scooters", "23000"], ["Delivery bikes", "0"], ["Private e-scooters / e-bikes", "750000"]])
+  await page.getByRole("spinbutton", { name, exact: true }).fill(v);
 const gb = await results(page);
 
 // a quick button changes the result
-await page.click("text=Offered to everyone (25%)");
+await page.click("text=Offered to everyone (25% app)");
 const gb25 = await results(page);
 if (gb25.avoided === gb.avoided) fail("quick button did not change results");
 
