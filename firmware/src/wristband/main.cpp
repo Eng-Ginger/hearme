@@ -24,6 +24,11 @@
 #include <NimBLEDevice.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/queue.h>
+#include <esp_sleep.h>
+#include <driver/gpio.h>
+#if CONFIG_PM_ENABLE
+#include <esp_pm.h>
+#endif
 #endif
 
 #include "hearme_packet.h"
@@ -34,6 +39,21 @@
 #endif
 #ifndef HEARME_REQUIRE_MAC
 #define HEARME_REQUIRE_MAC 0
+#endif
+// Power (docs/sustainability.md, sim/wrist_duty.py): scan 60 ms every 100 ms while walking (warned >= 3 s within
+// 1 point of continuous scanning in simulation), full rate for 30 s after a crossing or bus-stop beacon,
+// no scanning while the wearer is still, automatic light sleep between scan windows.
+#ifndef HEARME_SCAN_WINDOW_MS
+#define HEARME_SCAN_WINDOW_MS 60
+#endif
+#ifndef HEARME_SCAN_INTERVAL_MS
+#define HEARME_SCAN_INTERVAL_MS 100
+#endif
+#ifndef HEARME_BOOST_S
+#define HEARME_BOOST_S 30
+#endif
+#ifndef HEARME_STILL_S
+#define HEARME_STILL_S 60     // no step for this long -> not walking -> stop scanning
 #endif
 #ifndef HEARME_LED_RGB
 #define HEARME_LED_RGB 1
@@ -46,6 +66,7 @@ static const int PIN_MOTOR = 5, PIN_BUZZER = 6, PIN_LED = 8, PIN_BUTTON = 9;
 static const int MOTOR_CH = 0;          // LEDC channel 0 (timer 0)
 static const int TONE_CH = 2;           // tone() on channel 2 (timer 1) so it never retunes the motor
 static const uint32_t TICK_MS = 100;
+static uint32_t last_step_ms = 0;     // motion gating: last step (simulated step detector in the prototype)
 
 // ------------------------------------------------------------------ clock
 static double base_unix = HEARME_BASE_TIME;  // unix time at millis() == 0
@@ -118,7 +139,7 @@ static void button_poll() {
   static uint32_t down_ms = 0;
   bool pressed = digitalRead(PIN_BUTTON) == LOW;
   uint32_t now = millis();
-  if (pressed && !prev) down_ms = now;
+  if (pressed && !prev) { down_ms = now; last_step_ms = now; }   // prototype: any press also counts as a step
   if (!pressed && prev) {
     uint32_t held = now - down_ms;
     if (held > 1000) {
@@ -157,8 +178,10 @@ static void print_event(const hm_rx_event_t *e) {
   Serial.println("}");
 }
 
+static uint32_t boost_until = 0;      // full-rate scanning until (millis)
 static void handle_event(const hm_rx_event_t *e) {
   print_event(e);
+  if (!strcmp(e->kind, "place")) boost_until = millis() + HEARME_BOOST_S * 1000UL;   // crossing or bus stop near
   if (!strcmp(e->kind, "vehicle_urgent")) play(PAT_URGENT, 10, 3);
   else if (!strcmp(e->kind, "vehicle_warn")) play(PAT_WARN, 6, 2);
   else if (muted) return;
@@ -214,6 +237,10 @@ static void handle_line(char *line) {
   if (!strcmp(tok, "POSE")) {
     char *a = strtok(nullptr, " \t\r\n"), *b = strtok(nullptr, " \t\r\n"), *c = strtok(nullptr, " \t\r\n");
     if (a && b && c) hm_rx_set_pose(strtod(a, nullptr), strtod(b, nullptr), strtod(c, nullptr));
+  } else if (!strcmp(tok, "STEP")) {
+    // prototype step detector: a real band uses an accelerometer's step / motion interrupt (e.g. LIS2DH12,
+    // ~10 uA); here a serial "STEP" line (or the button, see button_poll) stands in for it
+    last_step_ms = millis();
   } else if (!strcmp(tok, "TIME")) {
     char *a = strtok(nullptr, " \t\r\n");
     if (a) base_unix = strtod(a, nullptr) - millis() / 1000.0;
@@ -247,7 +274,9 @@ static void serial_poll() {
 // ------------------------------------------------------------------ BLE scan
 #ifndef HEARME_WOKWI
 struct RawAdv { int8_t rssi; int8_t tx; uint8_t has_tx; uint8_t len; uint8_t data[HM_MAX_BODY]; uint32_t ms; };
-static QueueHandle_t adv_queue;
+static QueueHandle_t adv_queue = nullptr;
+static bool ble_on = false;
+static int mode = 1;                   // scan_policy: 0 off, 1 duty-cycled, 2 full rate
 
 class ScanCallbacks : public NimBLEAdvertisedDeviceCallbacks {
   void onResult(NimBLEAdvertisedDevice *dev) override {
@@ -268,16 +297,38 @@ class ScanCallbacks : public NimBLEAdvertisedDeviceCallbacks {
 static ScanCallbacks scan_cb;
 
 static void ble_start() {
-  adv_queue = xQueueCreate(64, sizeof(RawAdv));
+  if (!adv_queue) adv_queue = xQueueCreate(64, sizeof(RawAdv));
+  mode = 1;
   NimBLEDevice::init("");
   NimBLEScan *scan = NimBLEDevice::getScan();
   scan->setAdvertisedDeviceCallbacks(&scan_cb, true);  // want duplicates: every advert counts
   scan->setActiveScan(true);                           // v1.1: active, so the scan-response UUID is seen too (matching still uses manufacturer data)
   scan->setDuplicateFilter(false);
   scan->setMaxResults(0);                              // do not store results
-  scan->setInterval(100);                              // ms
-  scan->setWindow(100);                                // 100 % duty cycle
+  scan->setInterval(HEARME_SCAN_INTERVAL_MS);          // ms
+  scan->setWindow(HEARME_SCAN_WINDOW_MS);              // 60 % duty cycle (full rate while boosted)
   scan->start(0, nullptr, false);                      // forever
+#if CONFIG_PM_ENABLE
+  // automatic light sleep between scan windows (needs the BLE low-power clock; measure on the real board)
+  esp_pm_config_esp32c3_t pm = {};
+  pm.max_freq_mhz = 160; pm.min_freq_mhz = 40; pm.light_sleep_enable = true;
+  esp_pm_configure(&pm);
+#endif
+}
+
+// walking + boost decide the scan setting; restart the scan only when it changes
+static void scan_policy() {
+  uint32_t now = millis();
+  bool walking = now - last_step_ms < HEARME_STILL_S * 1000UL;
+  int want = !walking ? 0 : (int32_t)(boost_until - now) > 0 ? 2 : 1;
+  if (want == mode) return;
+  mode = want;
+  NimBLEScan *scan = NimBLEDevice::getScan();
+  scan->stop();
+  if (want == 0) { Serial.println("{\"power\": \"still: scan off\"}"); return; }
+  scan->setWindow(want == 2 ? HEARME_SCAN_INTERVAL_MS : HEARME_SCAN_WINDOW_MS);
+  scan->start(0, nullptr, false);
+  Serial.printf("{\"power\": \"scan %s\"}\n", want == 2 ? "full (crossing / stop near)" : "duty-cycled");
 }
 
 static void ble_poll() {
@@ -285,8 +336,10 @@ static void ble_poll() {
   static uint32_t last_restart = 0;
   while (xQueueReceive(adv_queue, &a, 0) == pdTRUE)
     feed(base_unix + a.ms / 1000.0, a.rssi, a.data, a.len, a.has_tx, a.tx);
+  scan_policy();
   NimBLEScan *scan = NimBLEDevice::getScan();
-  if (!scan->isScanning() && millis() - last_restart > 1000) {  // recover if the stack stopped it
+  bool walking = millis() - last_step_ms < HEARME_STILL_S * 1000UL;
+  if (walking && !scan->isScanning() && millis() - last_restart > 1000) {  // recover if the stack stopped it
     last_restart = millis();
     scan->start(0, nullptr, false);
   }
@@ -318,14 +371,31 @@ void setup() {
 #ifdef HEARME_WOKWI
   Serial.println("{\"hello\": \"HearMe wristband (Wokwi: serial injection, no BLE)\"}");
 #else
-  ble_start();
+  ble_start(); ble_on = true;
   Serial.println("{\"hello\": \"HearMe wristband\"}");
 #endif
   play(PAT_PLACE, 1, 0);  // boot tick
 }
 
+#ifndef HEARME_WOKWI
+// Wearer still (no step for HEARME_STILL_S): Bluetooth off and light sleep, woken every 2 s or at once by the
+// step input (prototype: the button on GPIO9; a real band wires the accelerometer's motion interrupt here).
+static void still_sleep() {
+  if (ble_on) { NimBLEDevice::deinit(true); ble_on = false; led(0, 0, 0); Serial.println("{\"power\": \"still: bluetooth off, light sleep\"}"); Serial.flush(); }
+  esp_sleep_enable_timer_wakeup(2000000ULL);
+  gpio_wakeup_enable((gpio_num_t)PIN_BUTTON, GPIO_INTR_LOW_LEVEL);
+  esp_sleep_enable_gpio_wakeup();
+  esp_light_sleep_start();
+  if (digitalRead(PIN_BUTTON) == LOW) last_step_ms = millis();   // woken by a step
+}
+#endif
+
 void loop() {
   static uint32_t next_tick = 0;
+#ifndef HEARME_WOKWI
+  if (millis() - last_step_ms >= HEARME_STILL_S * 1000UL && !pat) { still_sleep(); return; }
+  if (!ble_on) { ble_start(); ble_on = true; }
+#endif
   serial_poll();
 #ifndef HEARME_WOKWI
   ble_poll();

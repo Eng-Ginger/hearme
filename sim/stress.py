@@ -60,6 +60,7 @@ STRESS = dict(
     t_ifs_s=150 * US,              # inter frame space
     chan_hop_s=0.75e-3,            # ASSUMPTION: gap between the channel 37/38/39 copies of one event
     scan_window_s=4.096,           # Android SCAN_MODE_LOW_LATENCY window = interval (AOSP ScanManager)
+    listen_window_s=None,          # duty-cycled scanner (wristband): listen this long every scan_window_s; None = always
     capture_db=6.0,                # ASSUMPTION: capture threshold
     residual_loss=0.05,            # ASSUMPTION: Wi-Fi coexistence and other 2.4 GHz interference
     p1m_dbm=-68.9, path_loss_n=1.37, shadow_sd_db=4.2, shadow_tau_s=0.8,   # REAL field-test calibration
@@ -121,7 +122,9 @@ def positions(vehs, t):
 
 
 def trial(args):
-    n, k, adaptive = args
+    n, k, adaptive = args[:3]
+    if len(args) > 3:
+        S.update(args[3])          # per-task overrides (duty cycle, body loss); every task sets the same keys
     rng = np.random.default_rng(np.random.SeedSequence([SEED, n, k]))
     rmac = np.random.default_rng(np.random.SeedSequence([SEED, n, k, 1 + int(adaptive)]))
     vehs = scene(rng, n)
@@ -177,6 +180,8 @@ def trial(args):
         imax[idx + kk] = np.maximum(imax[idx + kk], rssi[idx])     # and vice versa
     ok = (rssi >= S["sensitivity_dbm"]) & ((imax == -np.inf) | (rssi - imax >= S["capture_db"]))
     ok &= rmac.random(m) >= S["residual_loss"]
+    if S.get("listen_window_s") is not None:      # duty-cycled scan: the packet must fit inside a listen window
+        ok &= ((st + phase) % S["scan_window_s"]) + air <= S["listen_window_s"]
     # active scanning: one scan request/response per beacon after its first packet; phone deaf meanwhile
     first = {}
     for j in np.nonzero(ok)[0]:

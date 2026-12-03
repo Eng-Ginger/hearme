@@ -1,0 +1,277 @@
+{
+ "label": "SIMULATED (radio calibrated from the real phone test), wristband scan duty cycle",
+ "trials": 1000,
+ "runtime_s": 47.4,
+ "rows": [
+  {
+   "window_ms": 100,
+   "interval_ms": 100,
+   "duty": 1.0,
+   "n": 1,
+   "trials": 1000,
+   "warned3": 0.989,
+   "warned3_ci": [
+    0.9804106042129211,
+    0.9938468259293899
+   ],
+   "detect_median_s": null,
+   "detect_p95_s": null,
+   "crit_packet_share": 0.49850031724449206
+  },
+  {
+   "window_ms": 100,
+   "interval_ms": 100,
+   "duty": 1.0,
+   "n": 25,
+   "trials": 1000,
+   "warned3": 0.991,
+   "warned3_ci": [
+    0.9829841837523917,
+    0.9952579393557367
+   ],
+   "detect_median_s": 0.06,
+   "detect_p95_s": 0.225,
+   "crit_packet_share": 0.46007072120134623
+  },
+  {
+   "window_ms": 100,
+   "interval_ms": 100,
+   "duty": 1.0,
+   "n": 100,
+   "trials": 1000,
+   "warned3": 0.984,
+   "warned3_ci": [
+    0.9741679396930712,
+    0.9901277580346969
+   ],
+   "detect_median_s": 0.072,
+   "detect_p95_s": 0.373,
+   "crit_packet_share": 0.3708278759399685
+  },
+  {
+   "window_ms": 60,
+   "interval_ms": 100,
+   "duty": 0.6,
+   "n": 1,
+   "trials": 1000,
+   "warned3": 0.99,
+   "warned3_ci": [
+    0.9816905310453642,
+    0.9945592455798556
+   ],
+   "detect_median_s": null,
+   "detect_p95_s": null,
+   "crit_packet_share": 0.2963928675816929
+  },
+  {
+   "window_ms": 60,
+   "interval_ms": 100,
+   "duty": 0.6,
+   "n": 25,
+   "trials": 1000,
+   "warned3": 0.984,
+   "warned3_ci": [
+    0.9741679396930712,
+    0.9901277580346969
+   ],
+   "detect_median_s": 0.103,
+   "detect_p95_s": 0.967,
+   "crit_packet_share": 0.27186308188686115
+  },
+  {
+   "window_ms": 60,
+   "interval_ms": 100,
+   "duty": 0.6,
+   "n": 100,
+   "trials": 1000,
+   "warned3": 0.978,
+   "warned3_ci": [
+    0.966914326548279,
+    0.9854272922820374
+   ],
+   "detect_median_s": 0.169,
+   "detect_p95_s": 1.06,
+   "crit_packet_share": 0.2210157550259686
+  },
+  {
+   "window_ms": 50,
+   "interval_ms": 100,
+   "duty": 0.5,
+   "n": 1,
+   "trials": 1000,
+   "warned3": 0.977,
+   "warned3_ci": [
+    0.9657235492320532,
+    0.9846257231153547
+   ],
+   "detect_median_s": null,
+   "detect_p95_s": null,
+   "crit_packet_share": 0.24632788412370982
+  },
+  {
+   "window_ms": 50,
+   "interval_ms": 100,
+   "duty": 0.5,
+   "n": 25,
+   "trials": 1000,
+   "warned3": 0.97,
+   "warned3_ci": [
+    0.9574965857376578,
+    0.9789062612293897
+   ],
+   "detect_median_s": 0.18,
+   "detect_p95_s": 1.225,
+   "crit_packet_share": 0.22658270941302272
+  },
+  {
+   "window_ms": 50,
+   "interval_ms": 100,
+   "duty": 0.5,
+   "n": 100,
+   "trials": 1000,
+   "warned3": 0.965,
+   "warned3_ci": [
+    0.951713377505,
+    0.9747277370475045
+   ],
+   "detect_median_s": 0.286,
+   "detect_p95_s": 1.301,
+   "crit_packet_share": 0.18397035748924653
+  },
+  {
+   "window_ms": 30,
+   "interval_ms": 100,
+   "duty": 0.3,
+   "n": 1,
+   "trials": 1000,
+   "warned3": 0.957,
+   "warned3_ci": [
+    0.9425809960269774,
+    0.9679213466622582
+   ],
+   "detect_median_s": null,
+   "detect_p95_s": null,
+   "crit_packet_share": 0.14729841383354905
+  },
+  {
+   "window_ms": 30,
+   "interval_ms": 100,
+   "duty": 0.3,
+   "n": 25,
+   "trials": 1000,
+   "warned3": 0.955,
+   "warned3_ci": [
+    0.940317161932881,
+    0.9662004877905372
+   ],
+   "detect_median_s": 0.535,
+   "detect_p95_s": 1.668,
+   "crit_packet_share": 0.13575224230053862
+  },
+  {
+   "window_ms": 30,
+   "interval_ms": 100,
+   "duty": 0.3,
+   "n": 100,
+   "trials": 1000,
+   "warned3": 0.929,
+   "warned3_ci": [
+    0.9113863364172168,
+    0.9433303047505777
+   ],
+   "detect_median_s": 0.657,
+   "detect_p95_s": 1.769,
+   "crit_packet_share": 0.10951243651153515
+  },
+  {
+   "window_ms": 60,
+   "interval_ms": 300,
+   "duty": 0.2,
+   "n": 1,
+   "trials": 1000,
+   "warned3": 0.961,
+   "warned3_ci": [
+    0.9471306894556356,
+    0.9713410391652343
+   ],
+   "detect_median_s": null,
+   "detect_p95_s": null,
+   "crit_packet_share": 0.09934645686989907
+  },
+  {
+   "window_ms": 60,
+   "interval_ms": 300,
+   "duty": 0.2,
+   "n": 25,
+   "trials": 1000,
+   "warned3": 0.972,
+   "warned3_ci": [
+    0.959829816690111,
+    0.9805577232427537
+   ],
+   "detect_median_s": 0.316,
+   "detect_p95_s": 1.402,
+   "crit_packet_share": 0.09045993838617264
+  },
+  {
+   "window_ms": 60,
+   "interval_ms": 300,
+   "duty": 0.2,
+   "n": 100,
+   "trials": 1000,
+   "warned3": 0.924,
+   "warned3_ci": [
+    0.9059043567197566,
+    0.938850552033495
+   ],
+   "detect_median_s": 0.457,
+   "detect_p95_s": 1.737,
+   "crit_packet_share": 0.07326204113840384
+  },
+  {
+   "window_ms": 30,
+   "interval_ms": 300,
+   "duty": 0.1,
+   "n": 1,
+   "trials": 1000,
+   "warned3": 0.944,
+   "warned3_ci": [
+    0.9279766517094281,
+    0.9566251867019955
+   ],
+   "detect_median_s": null,
+   "detect_p95_s": null,
+   "crit_packet_share": 0.049434116448901694
+  },
+  {
+   "window_ms": 30,
+   "interval_ms": 300,
+   "duty": 0.1,
+   "n": 25,
+   "trials": 1000,
+   "warned3": 0.923,
+   "warned3_ci": [
+    0.9048104692249368,
+    0.9379520930454062
+   ],
+   "detect_median_s": 0.882,
+   "detect_p95_s": 2.258,
+   "crit_packet_share": 0.04516513846559832
+  },
+  {
+   "window_ms": 30,
+   "interval_ms": 300,
+   "duty": 0.1,
+   "n": 100,
+   "trials": 1000,
+   "warned3": 0.79,
+   "warned3_ci": [
+    0.7636693992360023,
+    0.8141110808074953
+   ],
+   "detect_median_s": 1.019,
+   "detect_p95_s": 3.568,
+   "crit_packet_share": 0.03601871975045323
+  }
+ ]
+}
