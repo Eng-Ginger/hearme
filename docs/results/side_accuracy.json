@@ -1,0 +1,45 @@
+{
+ "label": "SIMULATED, radio calibrated from the real phone test",
+ "n": 2000,
+ "warned": 1991,
+ "correct_side": 1986,
+ "share": 0.9974886991461577,
+ "ci": [
+  0.994134513889831,
+  0.998926860075668
+ ],
+ "wrong": [
+  {
+   "truth": "left",
+   "said": "ahead",
+   "far": true
+  },
+  {
+   "truth": "left",
+   "said": "ahead",
+   "far": true
+  },
+  {
+   "truth": "left",
+   "said": "ahead",
+   "far": true
+  },
+  {
+   "truth": "right",
+   "said": "ahead",
+   "far": false
+  },
+  {
+   "truth": "left",
+   "said": "ahead",
+   "far": true
+  }
+ ],
+ "said_counts": {
+  "left": 992,
+  "right": 994,
+  "ahead": 5,
+  "behind": 0,
+  "unknown": 0
+ }
+}
