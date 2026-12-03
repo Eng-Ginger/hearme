@@ -152,8 +152,8 @@ Calibrated with our real two-phone field test (4.2 dB scatter). Receiver v1.2 (n
 | Busy junction (BLE collisions, 1–500 vehicles in range) | warned ≥ 3 s stays ≥ 95 % up to N = 100 with 10 Hz beacons; up to N = 300 with the adaptive rate + priority receiver (SIMULATED) | [`docs/stress/stress_test.md`](docs/stress/stress_test.md) |
 | Latency, packet → speech | ≈ 66 ms on a laptop (part measured), ≈ 0.5 s worst case on a phone (estimate) | [`docs/stress/latency.md`](docs/stress/latency.md) |
 | Two-way warning (opt-in), receiver v1.2 | phone-calibrated: close calls 10.0 → slow down 5.0, give way 1.5, mixed 6.5 per 1,000; default radio: 0.0 → 8.0 / 2.0 / 7.5 (worse) (SIMULATED, rider reaction assumed) | [`docs/results/two_way.md`](docs/results/two_way.md) |
-| Requirements (18) and threats | 16 pass, 1 partial (two-way), 1 fail (wristband battery) | [`docs/requirements.md`](docs/requirements.md), [`docs/threats.md`](docs/threats.md) |
-| Power and carbon | wristband 1.15 / 1.53 days (150 / 200 mAh, 2 h walking; target 2 days not met); parked beacon 4.5 µA, 0.03 % of a 36 V 10 Ah pack per month; beacon 0.4–2 kg CO₂e (estimates) | [`docs/sustainability.md`](docs/sustainability.md), [`docs/stress/wrist_duty.md`](docs/stress/wrist_duty.md) |
+| Requirements (18) and threats | 17 pass, 1 partial (two-way), 0 fail | [`docs/requirements.md`](docs/requirements.md), [`docs/threats.md`](docs/threats.md) |
+| Power and carbon | wristband 2.30 days on a 300 mAh cell (2.02 as built, 2 h walking; was 1.15 / 1.53 days on 150 / 200 mAh); parked beacon 4.5 µA, 0.03 % of a 36 V 10 Ah pack per month; beacon 0.4–2 kg CO₂e (estimates) | [`docs/sustainability.md`](docs/sustainability.md), [`docs/stress/wrist_duty.md`](docs/stress/wrist_duty.md) |
 | Accessibility | axe-core: 14 serious → 0 on every page; vibration-only mode; EN/AR/UR/HI/FR | [`docs/a11y/accessibility.md`](docs/a11y/accessibility.md) |
 
 ## Honest status
@@ -161,7 +161,7 @@ Calibrated with our real two-phone field test (4.2 dB scatter). Receiver v1.2 (n
 - **Not done:**
   - The firmware compiles for ESP32-C3 but has not been flashed or run in Wokwi.
   - No user testing with blind pedestrians or riders.
-  - Wristband battery life still fails its 2-day target (`docs/requirements.md` R13).
+  - Wristband battery passes 2 days only on a datasheet estimate with a 300 mAh cell (2.02 days as built, 1 % margin); not measured (`docs/requirements.md` R13).
 - **Assumptions:** all radio, acoustic and behaviour parameters are cited or marked ASSUMPTION in [`sim/params.py`](sim/params.py) and [`apps/lab/src/config/radio.ts`](apps/lab/src/config/radio.ts).
 - **Known receiver weaknesses** found by the simulation, listed in [`docs/limitations.md`](docs/limitations.md):
   - RSSI-only time-to-reach is optimistic.

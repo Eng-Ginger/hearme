@@ -49,8 +49,12 @@ for name, (w, i, between) in {"v12_light_sleep": (60, 100, DS["light_sleep_mA"])
                               "option_30_300_light_sleep": (30, 300, DS["light_sleep_mA"])}.items():
     i_walk, day_mAh = wrist_day(w, i, between)
     out[f"wrist_{name}"] = dict(walking_mA=round(i_walk, 1), day_mAh=round(day_mAh, 1),
-                               **{f"days_{c}mAh": round(c * EST["usable"] / day_mAh, 2) for c in (150, 200)},
-                               **{f"walking_hours_{c}mAh": round(c * EST["usable"] / i_walk, 1) for c in (150, 200)})
+                               **{f"days_{c}mAh": round(c * EST["usable"] / day_mAh, 2) for c in (150, 200, 300)},
+                               **{f"hours_{c}mAh": round(24 * c * EST["usable"] / day_mAh, 1) for c in (150, 200, 300)},
+                               **{f"walking_hours_{c}mAh": round(c * EST["usable"] / i_walk, 1) for c in (150, 200, 300)})
+# v1.3 hardware: BT1 = 300 mAh LiPo, 602030-class (6 x 20 x 30 mm, ~6.5 g): EST from typical vendor listings
+CELL = dict(mAh=300, V=3.7, mass_g=6.5, dims_mm=[6, 20, 30])
+out["wrist_cell_v13"] = dict(CELL, Wh=round(CELL["mAh"] * CELL["V"] / 1000, 2))
 
 # ---------------- vehicle beacon
 i_ride_lo = DS["modem_idle_160_mA"] + FW["beacon_nb_scan_duty"] * DS["rx_mA"] + EST["tx_duty"] * EST["tx_burst_mA"] + EST["gps_mA"][0]

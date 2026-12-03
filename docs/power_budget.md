@@ -62,7 +62,7 @@ Conclusions:
   (measure before relying on the 9 mA idle figure).
 - A production band on an nRF52-class SoC could last on the order of a week or more on
   150-200 mAh. Motor energy is small; scanning dominates.
-- Charging: TP4056 at ~130 mA (R3 = 10k) refills 200 mAh in roughly 2 hours.
+- Charging: TP4056 at ~130 mA (R3 = 10k) refills the v1.3 300 mAh cell in roughly 3 hours.
 
 ## 3. Vehicle beacon
 

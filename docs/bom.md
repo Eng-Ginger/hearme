@@ -57,7 +57,7 @@ and a cellular IoT box, so they get position at no extra cost.
 | Ref | Part | Prototype unit price | 10k unit price | Notes |
 |---|---|---|---|---|
 | U3 | ESP32-C3 SuperMini / DevKitM-1 / at volume: bare ESP32-C3 or a cheaper BLE SoC | 2.00-4.00 | 0.90-1.40 (ESP32-C3) / ~0.5-1.0 (nRF52805/810-class or low-cost BLE SoC) | see power note: an nRF52-class SoC scans at a fraction of the ESP32-C3 current |
-| BT1 | LiPo 3.7 V 150-200 mAh with protection PCB | 2.00-3.50 | 0.60-1.00 | |
+| BT1 | LiPo 3.7 V 300 mAh (602030-class, 6 x 20 x 30 mm, ~6.5 g) with protection PCB | 2.50-4.00 | 0.80-1.30 | v1.3: was 150-200 mAh at 0.60-1.00; bigger cell needed for 2 days (R13). Price range EST from vendor listings |
 | U1 | TP4056 charger (or module) | 0.30-0.80 | 0.05-0.10 | |
 | U2 | LDO 3.3 V (ME6211C33 / AP2112K-3.3) | 0.10-0.30 | 0.03-0.08 | |
 | J1 | USB-C receptacle (power only) + 2 x 5.1k | 0.30-0.60 | 0.05-0.12 | |
@@ -67,17 +67,17 @@ and a cellular IoT box, so they get position at no extra cost.
 | - | PCB | 1.00-2.00 | 0.08-0.15 | |
 | - | case + strap | 3.00-6.00 (3D print + watch strap) | 0.40-0.90 | |
 | - | assembly and test | (own labour) | 0.30-0.50 | |
-| | **Total** | **~10-19** | **~2.7-4.7** | |
+| | **Total** | **~10.5-19.5** | **~2.9-5.0** | v1.3 (300 mAh); v1.2 with 150-200 mAh was ~2.7-4.7 |
 
 ### 2.1 The "$3 wristband" target
 
-At 10k units our estimate is **about $3-4.5**, so $3 is reachable only at the low end.
+At 10k units our estimate is **about $3-5** (v1.3, 300 mAh cell), so $3 is reachable only at the low end.
 What gets it there:
 
 1. A cheaper BLE SoC than the ESP32-C3 (it also fixes battery life; see
    `docs/power_budget.md`). The ESP32-C3 is our prototype choice because it is cheap,
    available and has Wi-Fi for development, not because it is the best production part.
-2. A 150 mAh cell (possible only with a lower-power SoC).
+2. Back to a 150 mAh cell (-$0.2-0.3; possible only with a lower-power SoC).
 3. Injection-moulded case and simple silicone strap at higher volume (100k+).
 4. Optional parts dropped (power switch replaced by a long-press soft-off).
 

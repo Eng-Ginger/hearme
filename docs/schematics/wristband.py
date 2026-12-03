@@ -81,7 +81,7 @@ with schemdraw.Drawing(show=False) as d:
     nB = d.here
     d += elm.Dot()
     net(d, nB, 'VBAT')
-    d += elm.Battery().at(nB).down(2.4).reverse().label('BT1 LiPo 3.7 V\n150-200 mAh\n(cell with protection\nPCB, DW01A+8205A)', 'top', fontsize=SMALL)
+    d += elm.Battery().at(nB).down(2.4).reverse().label('BT1 LiPo 3.7 V\n300 mAh, 602030\n(cell with protection\nPCB, DW01A+8205A)', 'top', fontsize=SMALL)
     d += elm.Ground(lead=False)
 
     d += elm.Switch().at(nB).right(2.4).label('S2 ON/OFF', 'bottom', fontsize=SMALL)
@@ -173,7 +173,8 @@ with schemdraw.Drawing(show=False) as d:
              "2. GPIO8/GPIO9 are ESP32-C3 strapping pins: keep GPIO8 high at reset; holding S1 at reset enters download mode.\n"
              "3. Motor runs from VBAT_SW through Q1; PWM on GPIO5 sets intensity; D2 clamps the inductive kick; R7 keeps Q1 off at boot.\n"
              "4. SuperMini/DevKitM-1 boards already include the LDO, R5/C4 and an LED; parts are shown for a custom PCB.\n"
-             "5. TP4056 R3 = 10k gives ~130 mA (datasheet table); CC1/CC2 5.1k let USB-C chargers supply 5 V.")
+             "5. TP4056 R3 = 10k gives ~130 mA (datasheet table); CC1/CC2 5.1k let USB-C chargers supply 5 V.\n"
+             "6. v1.3: BT1 is a 300 mAh 602030-class cell (6 x 20 x 30 mm, ~6.5 g, 1.11 Wh); R3 10k charges it at ~0.4C (about 3 h).")
     d += elm.Label().at((-1.0, -19.0)).label(notes, 'right', fontsize=10, halign='left')
 
     d.save(os.path.join(HERE, 'wristband.svg'))

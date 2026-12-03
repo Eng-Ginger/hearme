@@ -84,7 +84,7 @@ sections 9 and 10.
 | | Vehicle beacon | Wristband |
 |---|---|---|
 | MCU | ESP32-C3 (SuperMini / DevKitM-1) | ESP32-C3 (production: lower-power BLE SoC) |
-| Power | 12 V or 36/48 V vehicle battery -> fuse, reverse-polarity diode, TVS -> 100 V-class buck -> 5 V | 150-200 mAh LiPo, TP4056 USB-C charger, 3.3 V LDO |
+| Power | 12 V or 36/48 V vehicle battery -> fuse, reverse-polarity diode, TVS -> 100 V-class buck -> 5 V | 300 mAh LiPo (602030), TP4056 USB-C charger, 3.3 V LDO |
 | I/O | GPS on UART (GPIO 20 RX / GPIO 21 TX), ignition/motion sense GPIO 3, LED GPIO 8 | motor PWM GPIO 5 via AO3400, LED GPIO 8, button GPIO 9, buzzer GPIO 6 (simulation only) |
 | Schematic | ![Vehicle beacon schematic](schematics/vehicle_beacon.png) | ![Wristband schematic](schematics/wristband.png) |
 

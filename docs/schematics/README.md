@@ -10,7 +10,7 @@ python docs/schematics/wristband.py
 | File | What it shows |
 |---|---|
 | `vehicle_beacon.png` / `.svg` | Vehicle beacon: 12 V or 36/48 V vehicle battery -> fuse -> reverse-polarity Schottky -> TVS -> 100 V-class buck to 5 V -> ESP32-C3 module (on-board 3.3 V LDO); GPS module on UART; ignition/motion sense input; status LED |
-| `wristband.png` / `.svg` | Wristband: USB-C (power only) -> TP4056 charger -> 150-200 mAh LiPo (protected cell) -> slide switch -> 3.3 V LDO -> ESP32-C3 module; coin vibration motor on an AO3400 N-MOSFET with gate resistor, gate pull-down and flyback diode; push button; status LED |
+| `wristband.png` / `.svg` | Wristband: USB-C (power only) -> TP4056 charger -> 300 mAh LiPo (602030-class, 6 x 20 x 30 mm, protected cell) -> slide switch -> 3.3 V LDO -> ESP32-C3 module; coin vibration motor on an AO3400 N-MOSFET with gate resistor, gate pull-down and flyback diode; push button; status LED |
 
 These are prototype-level schematics for a hackathon: correct in topology and pin
 assignment, but part values are typical-practice choices that have **not** been

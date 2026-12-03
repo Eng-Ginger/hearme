@@ -12,24 +12,50 @@
   "day_mAh": 111.0,
   "days_150mAh": 1.15,
   "days_200mAh": 1.53,
+  "days_300mAh": 2.3,
+  "hours_150mAh": 27.6,
+  "hours_200mAh": 36.7,
+  "hours_300mAh": 55.1,
   "walking_hours_150mAh": 2.5,
-  "walking_hours_200mAh": 3.3
+  "walking_hours_200mAh": 3.3,
+  "walking_hours_300mAh": 5.0
  },
  "wrist_v12_arduino_no_pm": {
   "walking_mA": 58.9,
   "day_mAh": 126.2,
   "days_150mAh": 1.01,
   "days_200mAh": 1.35,
+  "days_300mAh": 2.02,
+  "hours_150mAh": 24.2,
+  "hours_200mAh": 32.3,
+  "hours_300mAh": 48.5,
   "walking_hours_150mAh": 2.2,
-  "walking_hours_200mAh": 2.9
+  "walking_hours_200mAh": 2.9,
+  "walking_hours_300mAh": 4.3
  },
  "wrist_option_30_300_light_sleep": {
   "walking_mA": 8.7,
   "day_mAh": 30.1,
   "days_150mAh": 4.23,
   "days_200mAh": 5.64,
+  "days_300mAh": 8.46,
+  "hours_150mAh": 101.6,
+  "hours_200mAh": 135.4,
+  "hours_300mAh": 203.1,
   "walking_hours_150mAh": 14.6,
-  "walking_hours_200mAh": 19.5
+  "walking_hours_200mAh": 19.5,
+  "walking_hours_300mAh": 29.3
+ },
+ "wrist_cell_v13": {
+  "mAh": 300,
+  "V": 3.7,
+  "mass_g": 6.5,
+  "dims_mm": [
+   6,
+   20,
+   30
+  ],
+  "Wh": 1.11
  },
  "beacon_ride_mA_3v3": [
   59.4,
