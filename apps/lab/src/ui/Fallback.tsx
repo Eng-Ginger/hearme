@@ -24,7 +24,7 @@ export function Fallback({ onTry }: { onTry: () => void }) {
         <p className="fb-text">The HearMe Lab is a 3D street with spatial sound. It is heavy for phones, so we show this picture instead.
           Best on a laptop with headphones.</p>
         <button className="l-start" onClick={onTry}>Try anyway</button>
-        <p className="l-small"><a href="/phone.html">Phone app</a> · <a href="/dashboard/">City dashboard</a> · <a href="/credits.html">Credits</a></p>
+        <p className="l-small"><a href="/phone.html">Phone app</a> · <a href="/dashboard/">City dashboard</a> · <a href="/impact.html">Impact calculator</a> · <a href="/credits.html">Credits</a></p>
       </div>
     </main>
   );

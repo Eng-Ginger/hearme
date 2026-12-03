@@ -1,0 +1,62 @@
+{
+  "note": "Every number has a source URL. Values marked assumption are not published for that place.",
+  "value_of_prevention_usd": {
+    "fatal": 2400000, "serious": 275000, "slight": 20000,
+    "label": "Average value of preventing a casualty, UK DfT RAS60001 (2012 prices, converted to US$)",
+    "source": "https://www.gov.uk/government/statistical-data-sets/ras60-average-value-of-preventing-road-accidents"
+  },
+  "presets": {
+    "dubai": {
+      "name": "Dubai",
+      "year": 2024,
+      "casualties": {
+        "fatal": 10, "serious": 17, "slight": 242,
+        "slight_note": "133 moderate + 109 minor, counted as slight",
+        "label": "2024: 10 deaths, 259 injuries (17 serious, 133 moderate, 109 minor) in 254 e-scooter and bicycle accidents",
+        "source": "https://www.khaleejtimes.com/uae/dubai-10-deaths-254-e-scooter-bicycle-related-accidents-reported-in-2024"
+      },
+      "pedestrian_share": {
+        "value": 0.1568, "assumption": true,
+        "label": "Pedestrian share not published for Dubai. ASSUMPTION: Great Britain's share, 15.7% (218 of 1,390 e-scooter casualties, 2024)",
+        "source": "https://www.gov.uk/government/statistics/reported-road-casualties-great-britain-e-scooter-factsheet-2024/reported-road-casualties-great-britain-e-scooter-factsheet-2024"
+      },
+      "vehicles": {
+        "shared": { "value": 2500, "label": "Over 2,500 shared e-scooters (RTA, 2023)",
+          "source": "https://www.mediaoffice.ae/en/news/2023/may/04-05/rta-launches-integrated-platform-for-monitoring-and-managing-soft-mobility-means-through-ec3" },
+        "delivery": { "value": 65000, "label": "About 65,000 delivery bike riders (RTA, Jan 2026)",
+          "source": "https://www.magzter.com/hi/stories/newspaper/Gulf-News/NEW-SYSTEM-TO-MONITOR-DELIVERY-BIKE-RIDERS" },
+        "private": { "value": 50000, "label": "About 50,000 RTA e-scooter permits (2023). These are permits, not counted vehicles",
+          "source": "https://mediaoffice.ae/en/news/2023/march/15-03/shared-e-scooter-trips-clock-1-million-in-2022-rta-said" }
+      },
+      "population": { "value": 4580000, "label": "Dubai population 4.58 million at end of 2025 (Dubai Digital, via WAM)",
+        "source": "https://www.wam.ae/en/article/c1hd5qo-dubai-population-tops-4580-million-end-2025" },
+      "context": [
+        { "label": "UAE major e-scooter accidents rose 97% in 2025 (61 to 120).",
+          "source": "https://www.thenationalnews.com/news/uae/2026/09/03/dubai-police-impound-more-than-13650-e-scooters-this-year-in-crackdown-on-reckless-riding/" },
+        { "label": "6.3% of Dubai residents aged 40+ have vision impairment or blindness.",
+          "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9078847/" }
+      ]
+    },
+    "gb": {
+      "name": "Great Britain",
+      "year": 2024,
+      "casualties": {
+        "fatal": 1, "serious": 59, "slight": 158,
+        "label": "2024: pedestrians in e-scooter collisions: 1 killed, 59 seriously injured, 158 slightly injured (218 in total)",
+        "source": "https://www.gov.uk/government/statistics/reported-road-casualties-great-britain-e-scooter-factsheet-2024/reported-road-casualties-great-britain-e-scooter-factsheet-2024"
+      },
+      "pedestrian_share": { "value": 1, "assumption": false,
+        "label": "Figures above are already pedestrians only",
+        "source": "https://www.gov.uk/government/statistics/reported-road-casualties-great-britain-e-scooter-factsheet-2024/reported-road-casualties-great-britain-e-scooter-factsheet-2024" },
+      "vehicles": {
+        "shared": { "value": null, "label": "Not set: enter your city's number", "source": null },
+        "delivery": { "value": null, "label": "Not set: enter your city's number", "source": null },
+        "private": { "value": null, "label": "Not set: enter your city's number", "source": null }
+      },
+      "population": { "value": 67353582, "label": "Great Britain mid-2024: England and Wales 61,806,682 (ONS) + Scotland 5,546,900 (NRS)",
+        "source": "https://www.ons.gov.uk/peoplepopulationandcommunity/populationandmigration/populationestimates/bulletins/populationestimatesforenglandandwales/mid2024",
+        "source2": "https://nrscotland.gov.uk/publications/mid-2024-population-estimates" },
+      "context": []
+    }
+  }
+}

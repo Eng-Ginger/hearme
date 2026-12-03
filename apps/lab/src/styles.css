@@ -178,3 +178,5 @@ kbd { background: #2a2b30; border: 1px solid #444; border-bottom-width: 2px; bor
 .fb-inner { max-width: 560px; padding: 20px 20px 40px; text-align: center; }
 .fb-text { line-height: 1.5; opacity: .9; }
 .fallback a { color: #8fd0ff; }
+.bar a.bar-link { color: var(--ink); text-decoration: none; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); font-weight: 600; white-space: nowrap; }
+.bar a.bar-link:hover { background: rgba(255,255,255,0.08); }
