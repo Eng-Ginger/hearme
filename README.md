@@ -25,8 +25,8 @@ names. A pedestrian's free phone app or vibrating wristband turns that into a di
 your left"*. No internet, nothing installed on the road. Receivers can upload anonymous, aggregated
 counts so a city can see where fast two-wheelers and near misses cluster near schools and stops.
 
-> **This is a fully digital prototype.** No physical hardware was used. The radio, GPS, traffic and
-> city data are simulated, and every simulated number is labelled as such.
+> The Lab, traffic and city data are simulated, and every simulated number is labelled as such.
+> A real two-phone BLE test was done on campus (heard to about 70 m), see [`docs/field_test`](docs/field_test/results_real.md).
 
 ![Director mode: HearMe ON, warning from the left](docs/screenshots/director-5-hearme-on-alert.png)
 
@@ -101,7 +101,7 @@ This runs:
 
 - the Python codec tests;
 - the TypeScript codec and receiver tests (vitest);
-- the **cross-language check**: C, TypeScript and Python receivers produce identical events on 7 shared traces, plus 28 config variants for C against Python;
+- the **cross-language check**: C, TypeScript and Python receivers produce identical events on 14 shared traces, plus 28 config variants for C against Python;
 - the C codec test;
 - the firmware native unit tests;
 - the dashboard API tests.
@@ -144,7 +144,6 @@ seed and N. Full tables: [`docs/results/results.md`](docs/results/results.md),
 ## Honest status
 
 - **Not done:**
-  - No physical hardware.
   - The firmware compiles for ESP32-C3 but has not been flashed or run in Wokwi.
   - No user testing with blind pedestrians.
 - **Assumptions:** all radio, acoustic and behaviour parameters are cited or marked ASSUMPTION in [`sim/params.py`](sim/params.py) and [`apps/lab/src/config/radio.ts`](apps/lab/src/config/radio.ts).

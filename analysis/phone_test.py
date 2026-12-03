@@ -146,8 +146,10 @@ def calibrated_radio(a):
     if a["pocket_loss_db"] is not None:
         cal["body_loss_pocket_db"] = round(max(0.0, a["pocket_loss_db"]), 1)
     if not math.isnan(a["resid_sd"]):
-        # the fit residual includes fast fading (kept at the sim's value); the rest is shadowing
-        cal["shadowing_sigma_db"] = round(math.sqrt(max(1.0, a["resid_sd"] ** 2 - SIM_DEFAULTS["fast_fading_sigma_db"] ** 2)), 1)
+        # One number everywhere: the measured scatter around the fit already contains shadowing AND
+        # fast fading, so it is used as the calibrated shadowing sigma and fast fading is set to 0.
+        cal["shadowing_sigma_db"] = round(a["resid_sd"], 1)
+        cal["fast_fading_sigma_db"] = 0.0
     if a["any_lost"]:
         # packets stopped somewhere in the test: the phone's floor is near the weakest value seen
         cal["sensitivity_dbm"] = round(a["weakest_rssi"] - 2.0, 1)
@@ -220,7 +222,7 @@ def run_mc(cal, n, workers):
 def write_md(path, a, cal, mc_res, orig, seed, n, labels, n_orig):
     s = SIM_DEFAULTS
     L = ["# HearMe field test: real phone-to-phone measurements", "",
-         "**REAL data** from two Android phones (HearMe Rider app → nRF Connect). "
+         "**REAL data** from two phones: an Android phone running the HearMe Rider app (beacon) and an iPhone running nRF Connect (receiver). "
          "Simulated results in `docs/results/` are unchanged; the calibrated rerun is in `docs/field_test/calibrated_mc.json`.", "",
          "![RSSI vs distance](rssi_vs_distance.png)", "",
          "## What we measured", "",
@@ -230,7 +232,7 @@ def write_md(path, a, cal, mc_res, orig, seed, n, labels, n_orig):
          "This is expected because a phone transmits less power than the +10 dBm HearMe hardware beacon.",
          f"- **How fast the signal fades (exponent n):** {a['n']:.2f} (the simulation assumed {s['path_loss_n']}). "
          + ("The signal fades faster than assumed." if a["n"] > s["path_loss_n"] else "The signal fades about as fast as assumed, or slower."),
-         f"- **Scatter around the fit:** {a['resid_sd']:.1f} dB (the simulation used {s['shadowing_sigma_db']:.0f} dB shadowing + {s['fast_fading_sigma_db']:.0f} dB fast fading)."]
+         f"- **Scatter around the fit:** {a['resid_sd']:.1f} dB. This one value is used as the calibrated fading spread (the simulation assumed {s['shadowing_sigma_db']:.0f} dB shadowing + {s['fast_fading_sigma_db']:.0f} dB fast fading)."]
     if a["pocket_loss_db"] is not None:
         L.append(f"- **In-pocket loss (back turned):** {a['pocket_loss_db']:.1f} dB on average over {a['pocket_loss_pairs']} distances "
                  f"(the simulation assumed {s['body_loss_pocket_db']:.0f} dB).")
@@ -249,7 +251,7 @@ def write_md(path, a, cal, mc_res, orig, seed, n, labels, n_orig):
         L += ["", "## Field notes", "", open(obs, encoding="utf-8").read().strip()]
     L += ["", "## Simulation vs measurement", "", "| parameter | simulation | measured / calibrated |", "|---|---|---|"]
     names = dict(tx_power_1m_dbm="RSSI at 1 m (dBm)", path_loss_n="path-loss exponent n", body_loss_pocket_db="pocket body loss (dB)",
-                 shadowing_sigma_db="shadowing σ (dB)", sensitivity_dbm="receiver sensitivity (dBm)")
+                 shadowing_sigma_db="shadowing σ (dB)", fast_fading_sigma_db="fast fading σ (dB, folded into the scatter)", sensitivity_dbm="receiver sensitivity (dBm)")
     for k, lab in names.items():
         L.append(f"| {lab} | {s[k]:g} | {cal.get(k, s[k]):g}{'' if k in cal else ' (not measured, kept)'} |")
     if mc_res:

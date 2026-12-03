@@ -1,6 +1,6 @@
 # HearMe field test: real phone-to-phone measurements
 
-**REAL data** from two Android phones (HearMe Rider app → nRF Connect). Simulated results in `docs/results/` are unchanged; the calibrated rerun is in `docs/field_test/calibrated_mc.json`.
+**REAL data** from two phones: an Android phone running the HearMe Rider app (beacon) and an iPhone running nRF Connect (receiver). Simulated results in `docs/results/` are unchanged; the calibrated rerun is in `docs/field_test/calibrated_mc.json`.
 
 ![RSSI vs distance](rssi_vs_distance.png)
 
@@ -9,7 +9,7 @@
 - 9 RSSI readings.
 - **Signal at 1 m:** -68.9 dBm (the simulation assumed -50 dBm). Weaker by 18.9 dB. This is expected because a phone transmits less power than the +10 dBm HearMe hardware beacon.
 - **How fast the signal fades (exponent n):** 1.37 (the simulation assumed 2.2). The signal fades about as fast as assumed, or slower.
-- **Scatter around the fit:** 4.2 dB (the simulation used 4 dB shadowing + 2 dB fast fading).
+- **Scatter around the fit:** 4.2 dB. This one value is used as the calibrated fading spread (the simulation assumed 4 dB shadowing + 2 dB fast fading).
 - **In-pocket loss:** not measured (no distance has both hand and pocket readings).
 - **Detection range, hand:** found up to 70 m (the farthest distance tested).
 
@@ -30,7 +30,8 @@
 | RSSI at 1 m (dBm) | -50 | -68.9 |
 | path-loss exponent n | 2.2 | 1.37 |
 | pocket body loss (dB) | 10 | 10 (not measured, kept) |
-| shadowing σ (dB) | 4 | 3.6 |
+| shadowing σ (dB) | 4 | 4.2 |
+| fast fading σ (dB, folded into the scatter) | 2 | 0 |
 | receiver sensitivity (dBm) | -95 | -95 (not measured, kept) |
 
 ## Monte Carlo rerun with the measured values
@@ -40,9 +41,9 @@ Same seed (20270101) and N (2000 attempts per condition) as the original run. On
 | condition | run | ≥3 s warning | median lead | conflicts /1000 | false alarms /attempt | mean wait |
 |---|---|---|---|---|---|---|
 | HearMe RSSI-only | original (simulated) | 99.9 % | 11.45 s | 86.0 | 16.311 | 50.1 s |
-| HearMe RSSI-only | **calibrated with real measurements** | 89.3 % | 6.40 s | 103.0 | 8.476 | 27.1 s |
+| HearMe RSSI-only | **calibrated with real measurements** | 91.9 % | 7.48 s | 110.0 | 10.870 | 32.5 s |
 | HearMe with GPS | original (simulated) | 99.6 % | 8.61 s | 0.0 | 0.036 | 7.9 s |
-| HearMe with GPS | **calibrated with real measurements** | 98.2 % | 8.01 s | 4.0 | 0.028 | 6.9 s |
+| HearMe with GPS | **calibrated with real measurements** | 98.0 % | 7.67 s | 11.5 | 0.020 | 6.8 s |
 
 In plain words: with the radio behaving as measured, HearMe (GPS) gives at least 3 s of warning in 98 % of crossings, compared with 100 % in the original simulation.
 
