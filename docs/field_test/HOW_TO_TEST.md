@@ -17,7 +17,7 @@
 
 ## 3. Measure with nRF Connect (Phone B)
 1. Install **nRF Connect for Mobile** (Nordic Semiconductor) from the Play Store.
-2. Open it and go to the **Scanner** tab. Tap **Filter** and type `HearMe-Test` in the name box. If the name does not show up, filter by manufacturer data (company `0xFFFF`) instead. The HearMe service UUID `4f2a6c1e-…` is in the scan response.
+2. Open it and go to the **Scanner** tab. Tap **Filter** and type `HearMe` in the name box (builds before v1.2 used `HearMe-Test`). If the name does not show up, filter by manufacturer data (company `0xFFFF`) instead. The HearMe service UUID `4f2a6c1e-…` is in the scan response.
 3. Tap **Scan**. The number next to the signal icon is the **RSSI** in dBm, for example −67. Closer to 0 means a stronger signal.
 4. To log it, tap the device row so it opens. Then use the **RSSI graph** tab (swipe the scanner list left) and let it run for 20 s.
 5. To export, open the **⋮ menu → Export** (or the log screen → **Save / Share**). Send the file to yourself, for example by email or Google Drive.
@@ -30,7 +30,7 @@ Hold Phone B at chest height, like a pedestrian. Phone A stays still at about 1 
 - **in hand:** Phone B in your hand, screen facing Phone A. Wait about **20 s** and read the RSSI a few times.
 - **in pocket:** Phone B in your front trouser pocket, with your **back** to Phone A (your body is between the two phones). Wait about 20 s. If you can, keep nRF Connect logging. Otherwise take the phone out quickly and read the last value.
 
-**Walk-up test (3 times):** start 70 m away with Phone B in your hand. Walk slowly toward Phone A. Note the distance at which HearMe-Test **first appears** in nRF Connect.
+**Walk-up test (3 times):** start 70 m away with Phone B in your hand. Walk slowly toward Phone A. Note the distance at which HearMe **first appears** in nRF Connect.
 
 ## 5. Write down the results
 Fill in `docs/field_test/results.csv`, with one row per reading (several rows per distance are fine):

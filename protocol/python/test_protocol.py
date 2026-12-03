@@ -48,6 +48,14 @@ def test_conversions():
     assert hp.heading_to_raw(359.5) == 0 and hp.heading_to_raw(-90) == 135
 
 
+def test_tx_power_vector():
+    tp = VEC["tx_power"]
+    out = hp.encode_scan_response(tx_power=tp["tx_power_dbm"])
+    assert out.hex() == tp["scan_response_hex"] and len(out) == hp.SCAN_RESPONSE_TX_LEN <= 31
+    for c in tp["cases"]:
+        assert hp.tx_power_from_ad(bytes.fromhex(c["data_hex"])) == c["tx_power"], c["name"]
+
+
 def test_scan_response_vector():
     sr = VEC["scan_response"]
     out = hp.encode_scan_response()

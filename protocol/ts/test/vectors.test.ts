@@ -47,6 +47,18 @@ describe("HearMe TS codec vs shared test vectors", () => {
       expect(hm.parseScanResponse(hm.hexToBytes(c.data_hex))).toBe(c.has_hearme_uuid);
     });
   }
+  it("tx power scan response matches vector", () => {
+    const tp = VEC.tx_power;
+    const out = hm.encodeScanResponse(tp.tx_power_dbm);
+    expect(hm.bytesToHex(out)).toBe(tp.scan_response_hex);
+    expect(out.length).toBe(hm.SCAN_RESPONSE_TX_LEN);
+    expect(out.length).toBeLessThanOrEqual(31);
+  });
+  for (const c of VEC.tx_power.cases) {
+    it("tx power case " + c.name, () => {
+      expect(hm.txPowerFromAd(hm.hexToBytes(c.data_hex))).toBe(c.tx_power);
+    });
+  }
   it("v1 advertising packets carry no UUID", () => {
     for (const v of VEC.vectors) if (v.valid) expect(hm.hasHearmeUuid(hm.hexToBytes(v.adv_hex))).toBe(false);
   });

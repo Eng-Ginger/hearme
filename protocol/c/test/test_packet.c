@@ -57,6 +57,18 @@ int main(void) {
         for (i = 0; i < HM_NVECS; i++)
             if (HM_VECS[i].valid && hm_has_hearme_uuid(HM_VECS[i].adv, (size_t)HM_VECS[i].adv_len)) { printf("  FAIL %s: v1 adv has uuid\n", HM_VECS[i].name); failures++; }
     }
-    printf("C codec: %d vectors, %d scan-response cases, %d failures\n", HM_NVECS, HM_SR_NCASES, failures);
+    /* TX Power Level AD */
+    {
+        uint8_t sr[40]; int i, tx;
+        if (hm_encode_scan_response_tx(sr, sizeof sr, HM_TX_DBM) != (int)sizeof HM_SR_TX_EXPECTED ||
+            memcmp(sr, HM_SR_TX_EXPECTED, sizeof HM_SR_TX_EXPECTED) != 0) { printf("  FAIL tx scan response bytes\n"); failures++; }
+        if (hm_encode_scan_response_tx(sr, 20, 0) != HM_ERR_BUF) { printf("  FAIL tx buffer check\n"); failures++; }
+        for (i = 0; i < HM_TX_NCASES; i++) {
+            const hm_tx_case_t *c = &HM_TX_CASES[i]; tx = 999;
+            int got = hm_tx_power_from_ad(c->data, (size_t)c->len, &tx);
+            if (got != c->has_tx || (got && tx != c->tx)) { printf("  FAIL tx case %s\n", c->name); failures++; }
+        }
+    }
+    printf("C codec: %d vectors, %d scan-response cases, %d tx-power cases, %d failures\n", HM_NVECS, HM_SR_NCASES, HM_TX_NCASES, failures);
     return failures ? 1 : 0;
 }

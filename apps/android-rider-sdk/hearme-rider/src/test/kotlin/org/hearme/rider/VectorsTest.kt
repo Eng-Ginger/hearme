@@ -56,6 +56,16 @@ class VectorsTest {
         assertEquals(sr["service_uuid"].asString, HearMeCodec.SERVICE_UUID)
     }
 
+    @Test fun txPowerMatchesVector() {
+        val tp = root["tx_power"].asJsonObject
+        assertEquals(tp["scan_response_hex"].asString, HearMeCodec.bytesToHex(HearMeCodec.encodeScanResponse(tp["tx_power_dbm"].asInt)))
+        for (c in tp["cases"].asJsonArray) {
+            val o = c.asJsonObject
+            val want = if (o["tx_power"].isJsonNull) null else o["tx_power"].asInt
+            assertEquals(o["name"].asString, want, HearMeCodec.txPowerFromAd(HearMeCodec.hexToBytes(o["data_hex"].asString)))
+        }
+    }
+
     @Test fun conversionsMatchPython() {
         assertEquals(73, HearMeCodec.speedToRaw(7.25)); assertEquals(254, HearMeCodec.speedToRaw(99.0)); assertEquals(255, HearMeCodec.speedToRaw(null))
         assertEquals(0, HearMeCodec.headingToRaw(359.5)); assertEquals(135, HearMeCodec.headingToRaw(-90.0)); assertEquals(255, HearMeCodec.headingToRaw(null))

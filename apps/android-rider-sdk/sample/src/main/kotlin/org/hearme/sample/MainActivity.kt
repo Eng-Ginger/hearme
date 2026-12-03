@@ -62,7 +62,7 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle("Permissions for the radio test")
             .setMessage(
-                "Nearby devices (Bluetooth): REQUIRED. Lets this phone send HearMe radio packets and show the name HearMe-Test.\n\n" +
+                "Nearby devices (Bluetooth): REQUIRED. Lets this phone send HearMe radio packets and show the name HearMe.\n\n" +
                 "Location: optional. Puts your GPS speed and heading into the packets. If you say no, the test still works; packets just say \"no GPS\".\n\n" +
                 "Notifications: optional. Shows that broadcasting is on while the screen is off.")
             .setPositiveButton("Continue") { _, _ -> requestPermissions(need.toTypedArray(), 1) }
@@ -106,6 +106,7 @@ class MainActivity : Activity() {
         }
         info.text = "packets on air (≈10/s)\n\nrolling ID  ${b?.rollingIdHex?.uppercase() ?: "—"}\n" +
             "updates     ${b?.packetsBuilt ?: 0}\n" +
-            "name        ${if (s.nameOk) BeaconService.NAME else "(not set — find by HearMe UUID)"}\n$gps"
+            "name        ${if (s.nameOk) BeaconService.NAME else "(not set — find by HearMe UUID)"}\n" +
+            "PHY         1M legacy${if (b?.isAdvertisingCoded == true) " + LE Coded" else if (b?.codedSupported == true) " (Coded starting)" else " (no Coded PHY)"}\n$gps"
     }
 }

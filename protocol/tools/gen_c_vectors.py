@@ -50,6 +50,17 @@ for c in sr["cases"]:
     lines.append(f'  {{"{c["name"]}", {d}, {n}, {int(c["has_hearme_uuid"])}}},')
 lines.append("};")
 lines.append(f"#define HM_SR_NCASES {len(sr['cases'])}")
+tp = src["tx_power"]
+tpb, tpn = carr(tp["scan_response_hex"])
+lines.append(f"#define HM_TX_DBM {tp['tx_power_dbm']}")
+lines.append(f"static const uint8_t HM_SR_TX_EXPECTED[{tpn}] = {tpb};")
+lines.append("typedef struct { const char *name; uint8_t data[40]; int len; int has_tx; int tx; } hm_tx_case_t;")
+lines.append("static const hm_tx_case_t HM_TX_CASES[] = {")
+for c in tp["cases"]:
+    d, n = carr(c["data_hex"]) if c["data_hex"] else ("{0}", 0)
+    lines.append(f'  {{"{c["name"]}", {d}, {n}, {int(c["tx_power"] is not None)}, {c["tx_power"] or 0}}},')
+lines.append("};")
+lines.append(f"#define HM_TX_NCASES {len(tp['cases'])}")
 out = os.path.join(HERE, "..", "c", "test", "test_vectors_gen.h")
 os.makedirs(os.path.dirname(out), exist_ok=True)
 open(out, "w", encoding="utf-8").write("\n".join(lines) + "\n")

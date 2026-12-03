@@ -90,6 +90,21 @@ Codecs: `encode_scan_response` / `has_hearme_uuid` (Python), `encodeScanResponse
 `test_vectors.json`. Receivers still decode the manufacturer data of the advertising packet; the UUID
 only helps scanners *find* beacons.
 
+**TX Power Level (optional, v1.2).** A beacon MAY append a TX Power Level AD after the UUID AD:
+`0x02 0x0A <int8 dBm>` (3 bytes, so the scan response is 21 bytes, still well within 31; the
+advertising packet itself is unchanged, so its 31-byte budget is not touched). The firmware sends
+its configured power (+9 dBm); the Android rider SDK lets the OS add the AD. A receiver that sees it
+uses `tx_power + tx_ref_offset_db` (default offset -60 dB, so +10 dBm gives the -50 dBm default) as
+that beacon's 1 m RSSI reference, and falls back to `tx_power_1m` otherwise. Codecs:
+`encode_scan_response(tx_power)` / `tx_power_from_ad` and their TS, C and Kotlin twins; vector
+`tx_power` in `test_vectors.json`; receiver traces `tx_power_level` and `phone_profile`.
+
+**Coded PHY (optional).** Beacons that support it (ESP32-C3 firmware; Android phones with
+`isLeCodedPhySupported` and extended advertising) send the *same* manufacturer-data payload a
+second time as an extended, non-scannable advertising set on LE Coded PHY (primary and secondary),
+for roughly 2-4x range to BLE 5 receivers. The legacy 1M set above is always sent, because iPhones
+and most phones only scan legacy 1M advertising. Receivers treat both copies identically.
+
 Compatibility: v1.0 receivers ignore the scan response, so v1.1 is fully backward compatible. Cost:
 every active scan request triggers a scan response (more airtime and a little more beacon power).
 
@@ -315,6 +330,21 @@ clock error of up to roughly 10 minutes and packets sent near a boundary. The co
 a recorded packet remains acceptable for 10-20 minutes after it was sent
 (the `wrong_epoch_far` vector, 5 epochs off, must fail).
 
+**Replay attacks (what rolling ID + HMAC + the ±1 epoch window do and do not stop).**
+
+- *Stopped:* replaying a recorded packet more than about 20 minutes later (its epoch is outside
+  the window, the MAC fails); editing a recorded packet (new speed, type, position, or a rolling ID
+  from another epoch) because the MAC covers every body byte and the epoch; inventing packets
+  without the fleet key (1 in 2^32 per try).
+- *Not stopped:* replaying an unmodified packet within its 10-20 minute window, and a real-time
+  relay (record at one place, rebroadcast at another). Both produce a "ghost" vehicle that
+  verifies. Position plausibility (the packet's position must be within radio range of the
+  receiver) catches far-away relays of position-carrying packets, not nearby ones or RSSI-only
+  packets. Anyone holding the fleet key (section 9, T5) can forge fresh packets anyway.
+- *Why that is accepted in v1:* a replay can only add a false warning, never hide a real vehicle,
+  and the fail-safe policy (8.4) already assumes unverified traffic. v2: shorter epochs or a
+  counter in the MAC input, and asymmetric signatures in extended advertising.
+
 Receivers therefore need UTC to within a few minutes: phones have it; the wristband
 gets it from a paired phone or keeps it in its RTC after a sync; beacons get it from
 GPS or from the RTC set at provisioning. A receiver without a valid clock MUST
@@ -410,6 +440,8 @@ clock. Verification status is kept per track and can be used to:
 |---|---|---|
 | tx_power_1m | -50 dBm | +10 dBm beacon; see `sim/params.py` |
 | path_loss_n | 2.2 | short line-of-sight street links; `sim/params.py` cites Rappaport |
+| tx_ref_offset_db | -60 dB | 1 m RSSI = advertised TX Power Level + this (section 2.2) |
+| profile `phone` | tx_power_1m -69 dBm, path_loss_n 1.37 | a rider's phone as the beacon; fitted from the real two-phone field test (`docs/field_test/results_real.md`) |
 | rssi_alpha | 0.3 | tuning |
 | ab_alpha / ab_beta | 0.35 / 0.06 | tuning |
 | stale_s / forget_s | 2.5 s / 30 s | |

@@ -5,6 +5,8 @@
  *  - every 100 ms: dead-reckoned position (1 Hz fixes + GNSS speed/course),
  *    HearMe packet via ../protocol/c/hearme_packet.h, non-connectable BLE advertising
  *    with raw manufacturer data (company 0xFFFF), TX power +9 dBm
+ *  - with CONFIG_BT_NIMBLE_EXT_ADV (default env): the same payload twice, as a legacy 1M PHY
+ *    set (phones, iPhones) and as an extended LE Coded PHY set (long range, BLE 5 receivers)
  *  - rolling ID regenerated every 10-minute epoch from a device secret
  *  - ignition sense GPIO3 / no motion -> parked: advertising off, light sleep with periodic wake
  *  - status LED GPIO8
@@ -43,6 +45,9 @@ extern "C" int ble_hs_id_set_rnd(const uint8_t *rnd_addr);  // NimBLE host (host
 #ifndef HEARME_TX_POWER
 #define HEARME_TX_POWER ESP_PWR_LVL_P9
 #endif
+#ifndef HEARME_TX_DBM
+#define HEARME_TX_DBM 9   /* dBm matching HEARME_TX_POWER; sent as TX Power Level (AD 0x0A) */
+#endif
 #ifndef HEARME_IGNITION_SENSE
 #define HEARME_IGNITION_SENSE 1
 #endif
@@ -62,7 +67,23 @@ static const uint32_t AWAKE_CHECK_MS = 1500;        // listen to GNSS this long 
 
 static TinyGPSPlus gps;
 static HardwareSerial GPSSerial(1);
+#if CONFIG_BT_NIMBLE_EXT_ADV
+// Instance 0: legacy ADV_SCAN_IND on 1M PHY (every phone sees it, iPhones included).
+// Instance 1: extended, non-scannable, primary + secondary LE Coded PHY (S8, ~4x range), same payload.
+static NimBLEExtAdvertising *adv = nullptr;
+static bool coded_on = false;
+static uint8_t epoch_addr[6];
+extern "C" int ble_gap_ext_adv_set_data(uint8_t instance, struct os_mbuf *data);
+// Replace the data of a running instance (configure is only allowed while stopped).
+static void ext_set_data(uint8_t inst, const uint8_t *d, size_t n) {
+  os_mbuf *b = os_msys_get_pkthdr(n, 0);
+  if (!b) return;
+  if (os_mbuf_append(b, d, n) != 0) { os_mbuf_free_chain(b); return; }
+  ble_gap_ext_adv_set_data(inst, b);   // takes ownership of b
+}
+#else
 static NimBLEAdvertising *adv = nullptr;
+#endif
 
 static uint8_t fleet_key[64];
 static size_t fleet_key_len = 0;
@@ -180,6 +201,9 @@ static void set_epoch_address(uint32_t epoch) {
   memcpy(addr, full, 6);   // little-endian: addr[5] is the most significant byte
   addr[5] |= 0xC0;         // static random
   int rc = ble_hs_id_set_rnd(addr);
+#if CONFIG_BT_NIMBLE_EXT_ADV
+  memcpy(epoch_addr, addr, 6);
+#endif
   Serial.printf("[beacon] address %02x:%02x:%02x:%02x:%02x:%02x rc=%d\n", addr[5], addr[4], addr[3], addr[2],
                 addr[1], addr[0], rc);
 }
@@ -225,6 +249,41 @@ static void build_and_advertise() {
     Serial.printf("[beacon] encode error %d\n", n);
     return;
   }
+#if CONFIG_BT_NIMBLE_EXT_ADV
+  if (!advertising) {
+    NimBLEAddress a(epoch_addr, BLE_ADDR_RANDOM);
+    NimBLEExtAdvertisement leg(BLE_HCI_LE_PHY_1M, BLE_HCI_LE_PHY_1M);
+    leg.setLegacyAdvertising(true);
+    leg.setConnectable(false);
+    leg.setScannable(true);            // ADV_SCAN_IND: scan response with UUID + TX power
+    leg.setMinInterval(160);           // 100 ms
+    leg.setMaxInterval(176);           // 110 ms
+    leg.setTxPower(HEARME_TX_DBM);
+    leg.setAddress(a);
+    leg.setData(raw, (size_t)n);
+    uint8_t sr[HM_SCAN_RESPONSE_TX_LEN];
+    int sn = hm_encode_scan_response_tx(sr, sizeof sr, HEARME_TX_DBM);
+    NimBLEExtAdvertisement lsr;
+    if (sn > 0) lsr.setData(sr, (size_t)sn);
+    bool ok = adv->setInstanceData(0, leg) && adv->setScanResponseData(0, lsr) && adv->start(0);
+    // Coded PHY only if the controller accepts it (ESP32-C3: yes); legacy keeps going otherwise.
+    NimBLEExtAdvertisement cod(BLE_HCI_LE_PHY_CODED, BLE_HCI_LE_PHY_CODED);
+    cod.setLegacyAdvertising(false);
+    cod.setConnectable(false);
+    cod.setScannable(false);
+    cod.setMinInterval(160);
+    cod.setMaxInterval(176);
+    cod.setTxPower(HEARME_TX_DBM);
+    cod.setAddress(a);
+    cod.setData(raw, (size_t)n);
+    coded_on = adv->setInstanceData(1, cod) && adv->start(1);
+    Serial.printf("[beacon] legacy 1M %s, LE Coded %s\n", ok ? "on" : "FAILED", coded_on ? "on" : "not supported");
+    advertising = ok || coded_on;
+  } else {
+    ext_set_data(0, raw, (size_t)n);
+    if (coded_on) ext_set_data(1, raw, (size_t)n);
+  }
+#else
   NimBLEAdvertisementData ad;
   ad.addData((char *)raw, (size_t)n);  // raw AD structure; no flags (non-connectable, 31-byte limit)
   adv->setAdvertisementData(ad);
@@ -232,6 +291,7 @@ static void build_and_advertise() {
     adv->start();
     advertising = true;
   }
+#endif
 }
 
 static void stop_advertising() {
@@ -300,13 +360,15 @@ void setup() {
   NimBLEDevice::setPower(HEARME_TX_POWER, ESP_BLE_PWR_TYPE_ADV);
   NimBLEDevice::setPower(HEARME_TX_POWER, ESP_BLE_PWR_TYPE_DEFAULT);
   adv = NimBLEDevice::getAdvertising();
+#if !CONFIG_BT_NIMBLE_EXT_ADV
   adv->setAdvertisementType(BLE_GAP_CONN_MODE_NON);  // non-connectable, undirected
   // v1.1: scannable (ADV_SCAN_IND). The scan response carries the 128-bit HearMe service UUID
   // so iOS background scanners (which filter by service UUID) can find the beacon.
   // The main advertising packet is unchanged v1.
   {
-    uint8_t sr[HM_SCAN_RESPONSE_LEN];
-    int n = hm_encode_scan_response(sr, sizeof sr);
+    // + TX Power Level (AD 0x0A): receivers use it for their 1 m RSSI reference. 21 bytes <= 31.
+    uint8_t sr[HM_SCAN_RESPONSE_TX_LEN];
+    int n = hm_encode_scan_response_tx(sr, sizeof sr, HEARME_TX_DBM);
     NimBLEAdvertisementData srd;
     if (n > 0) srd.addData(std::string((const char *)sr, (size_t)n));
     adv->setScanResponseData(srd);
@@ -314,6 +376,7 @@ void setup() {
   }
   adv->setMinInterval(160);  // 100 ms (units of 0.625 ms)
   adv->setMaxInterval(176);  // 110 ms: spreads collisions between beacons
+#endif
   last_motion_ms = millis();
   Serial.printf("[beacon] HearMe vehicle beacon type=%s\n", HM_TYPE_NAMES[HEARME_VEHICLE_TYPE]);
 }

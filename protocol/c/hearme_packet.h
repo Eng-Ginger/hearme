@@ -261,6 +261,8 @@ static inline const uint8_t *hm_parse_adv(const uint8_t *adv, size_t len, size_t
 #define HM_AD_UUID128_INCOMPLETE 0x06u
 #define HM_AD_UUID128_COMPLETE   0x07u
 #define HM_SCAN_RESPONSE_LEN     18u
+#define HM_AD_TX_POWER           0x0Au
+#define HM_SCAN_RESPONSE_TX_LEN  21u   /* UUID AD + TX Power Level AD */
 static const uint8_t HM_SERVICE_UUID_LE[16] = {
     0x71,0x3a,0x6f,0x2e,0x0d,0x8b,0x51,0x9c,0x9a,0x4e,0x3b,0x7d,0x1e,0x6c,0x2a,0x4f
 };
@@ -274,6 +276,27 @@ static inline int hm_encode_scan_response(uint8_t *out, size_t outcap) {
 }
 
 /* 1 if AdvData / scan-response data lists the HearMe service UUID (AD type 0x06 or 0x07). */
+/* Scan response with a TX Power Level AD (int8 dBm) after the UUID AD: 21 bytes. */
+static inline int hm_encode_scan_response_tx(uint8_t *out, size_t outcap, int tx_power) {
+    if (outcap < HM_SCAN_RESPONSE_TX_LEN) return HM_ERR_BUF;
+    if (tx_power < -127 || tx_power > 20) return HM_ERR_LENGTH;
+    hm_encode_scan_response(out, outcap);
+    out[18] = 2; out[19] = HM_AD_TX_POWER; out[20] = (uint8_t)(int8_t)tx_power;
+    return (int)HM_SCAN_RESPONSE_TX_LEN;
+}
+
+/* 1 and *tx_power set if AdvData / scan-response data has a TX Power Level AD, else 0. */
+static inline int hm_tx_power_from_ad(const uint8_t *ad, size_t len, int *tx_power) {
+    size_t i = 0;
+    while (i < len) {
+        uint8_t ln = ad[i];
+        if (ln == 0 || i + 1 + ln > len) return 0;
+        if (ad[i + 1] == HM_AD_TX_POWER && ln == 2) { *tx_power = (int)(int8_t)ad[i + 2]; return 1; }
+        i += 1u + ln;
+    }
+    return 0;
+}
+
 static inline int hm_has_hearme_uuid(const uint8_t *ad, size_t len) {
     size_t i = 0, j;
     while (i < len) {

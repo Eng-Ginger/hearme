@@ -194,10 +194,27 @@ export const SERVICE_UUID_LE: Uint8Array = hexToBytes(SERVICE_UUID.replace(/-/g,
 export const AD_UUID128_INCOMPLETE = 0x06;
 export const AD_UUID128_COMPLETE = 0x07;
 export const SCAN_RESPONSE_LEN = 18;
+export const AD_TX_POWER = 0x0a;
+export const SCAN_RESPONSE_TX_LEN = 21;
 
 /** Scan response AdvData: one "Complete List of 128-bit Service UUIDs" AD (18 bytes). */
-export function encodeScanResponse(): Uint8Array {
-  return concat(new Uint8Array([1 + SERVICE_UUID_LE.length, AD_UUID128_COMPLETE]), SERVICE_UUID_LE);
+export function encodeScanResponse(txPower: number | null = null): Uint8Array {
+  const sr = concat(new Uint8Array([1 + SERVICE_UUID_LE.length, AD_UUID128_COMPLETE]), SERVICE_UUID_LE);
+  if (txPower === null) return sr;
+  if (!Number.isInteger(txPower) || txPower < -127 || txPower > 20) throw new RangeError("txPower out of range");
+  return concat(sr, new Uint8Array([2, AD_TX_POWER, txPower & 0xff]));
+}
+
+/** TX Power Level (dBm) from AdvData / scan-response data, or null if absent or malformed. */
+export function txPowerFromAd(ad: Uint8Array): number | null {
+  let i = 0;
+  while (i < ad.length) {
+    const ln = ad[i];
+    if (ln === 0 || i + 1 + ln > ad.length) return null;
+    if (ad[i + 1] === AD_TX_POWER && ln === 2) { const v = ad[i + 2]; return v >= 128 ? v - 256 : v; }
+    i += 1 + ln;
+  }
+  return null;
 }
 
 /** True if AdvData / scan-response data lists the HearMe service UUID (AD type 0x06 or 0x07). */

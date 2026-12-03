@@ -28,6 +28,8 @@ SERVICE_UUID_LE = bytes.fromhex(SERVICE_UUID.replace("-", ""))[::-1]  # on-air b
 AD_UUID128_INCOMPLETE = 0x06
 AD_UUID128_COMPLETE = 0x07
 SCAN_RESPONSE_LEN = 18       # len 0x11, type 0x07, 16 UUID bytes
+AD_TX_POWER = 0x0A           # TX Power Level AD: 1 signed byte, dBm
+SCAN_RESPONSE_TX_LEN = 21    # UUID AD (18) + TX Power Level AD (3)
 
 TYPES = ["e_bike", "e_scooter", "tuk_tuk", "car", "bus", "bus_stop",
          "crossing", "school_zone", "motorcycle"]
@@ -220,13 +222,33 @@ def parse_adv(adv: bytes) -> Optional[bytes]:
     return None
 
 
-def encode_scan_response() -> bytes:
+def encode_scan_response(tx_power: Optional[int] = None) -> bytes:
     """Scan response AdvData: one "Complete List of 128-bit Service UUIDs" AD (18 bytes).
 
     Constant for every beacon (no name, no per-device data), so it adds nothing
     linkable beyond the fact that the device is a HearMe beacon.
     """
-    return bytes([1 + len(SERVICE_UUID_LE), AD_UUID128_COMPLETE]) + SERVICE_UUID_LE
+    sr = bytes([1 + len(SERVICE_UUID_LE), AD_UUID128_COMPLETE]) + SERVICE_UUID_LE
+    if tx_power is not None:
+        # v1.1+: TX Power Level (AD 0x0A, int8 dBm). The receiver uses it for its 1 m reference.
+        if not -127 <= tx_power <= 20:
+            raise ValueError("tx_power out of range")
+        sr += bytes([2, AD_TX_POWER, tx_power & 0xFF])
+    return sr
+
+
+def tx_power_from_ad(ad: bytes) -> Optional[int]:
+    """TX Power Level (dBm) from AdvData / scan-response data, or None if absent or malformed."""
+    i = 0
+    while i < len(ad):
+        ln = ad[i]
+        if ln == 0 or i + 1 + ln > len(ad):
+            return None
+        if ad[i + 1] == AD_TX_POWER and ln == 2:
+            v = ad[i + 2]
+            return v - 256 if v >= 128 else v
+        i += 1 + ln
+    return None
 
 
 def has_hearme_uuid(ad: bytes) -> bool:

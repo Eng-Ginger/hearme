@@ -167,9 +167,9 @@ static void handle_event(const hm_rx_event_t *e) {
   else if (!strcmp(e->kind, "place")) play(PAT_PLACE, 1, 0);
 }
 
-static void feed(double t, double rssi, const uint8_t *payload, size_t len) {
+static void feed(double t, double rssi, const uint8_t *payload, size_t len, int has_tx = 0, int tx = 0) {
   hm_rx_event_t ev[HM_RX_MAX_EVENTS];
-  int n = hm_rx_process_payload(t, rssi, payload, len, ev, HM_RX_MAX_EVENTS);
+  int n = hm_rx_process_payload_tx(t, rssi, payload, len, has_tx, tx, ev, HM_RX_MAX_EVENTS);
   for (int i = 0; i < n; i++) handle_event(&ev[i]);
 }
 
@@ -246,7 +246,7 @@ static void serial_poll() {
 
 // ------------------------------------------------------------------ BLE scan
 #ifndef HEARME_WOKWI
-struct RawAdv { int8_t rssi; uint8_t len; uint8_t data[HM_MAX_BODY]; uint32_t ms; };
+struct RawAdv { int8_t rssi; int8_t tx; uint8_t has_tx; uint8_t len; uint8_t data[HM_MAX_BODY]; uint32_t ms; };
 static QueueHandle_t adv_queue;
 
 class ScanCallbacks : public NimBLEAdvertisedDeviceCallbacks {
@@ -257,6 +257,8 @@ class ScanCallbacks : public NimBLEAdvertisedDeviceCallbacks {
     if ((uint8_t)md[0] != (HM_COMPANY_ID & 0xFF) || (uint8_t)md[1] != (HM_COMPANY_ID >> 8)) return;
     RawAdv a;
     a.rssi = (int8_t)dev->getRSSI();
+    a.has_tx = dev->haveTXPower();                 // TX Power Level from the scan response (v1.1+)
+    a.tx = a.has_tx ? dev->getTXPower() : 0;
     a.len = (uint8_t)(md.size() - 2);
     memcpy(a.data, md.data() + 2, a.len);
     a.ms = millis();
@@ -282,7 +284,7 @@ static void ble_poll() {
   RawAdv a;
   static uint32_t last_restart = 0;
   while (xQueueReceive(adv_queue, &a, 0) == pdTRUE)
-    feed(base_unix + a.ms / 1000.0, a.rssi, a.data, a.len);
+    feed(base_unix + a.ms / 1000.0, a.rssi, a.data, a.len, a.has_tx, a.tx);
   NimBLEScan *scan = NimBLEDevice::getScan();
   if (!scan->isScanning() && millis() - last_restart > 1000) {  // recover if the stack stopped it
     last_restart = millis();

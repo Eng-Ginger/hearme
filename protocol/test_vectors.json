@@ -354,5 +354,48 @@
         "has_hearme_uuid": false
       }
     ]
+  },
+  "tx_power": {
+    "description": "v1.1 scan response with a TX Power Level AD (type 0x0A, int8 dBm) after the UUID AD. Receivers use tx_power + tx_ref_offset_db (default -60) as the 1 m RSSI reference.",
+    "tx_power_dbm": 9,
+    "scan_response_hex": "1107713a6f2e0d8b519c9a4e3b7d1e6c2a4f020a09",
+    "length": 21,
+    "cases": [
+      {
+        "name": "scan_response_tx_plus9",
+        "data_hex": "1107713a6f2e0d8b519c9a4e3b7d1e6c2a4f020a09",
+        "tx_power": 9
+      },
+      {
+        "name": "scan_response_tx_minus12",
+        "data_hex": "1107713a6f2e0d8b519c9a4e3b7d1e6c2a4f020af4",
+        "tx_power": -12
+      },
+      {
+        "name": "scan_response_no_tx",
+        "data_hex": "1107713a6f2e0d8b519c9a4e3b7d1e6c2a4f",
+        "tx_power": null
+      },
+      {
+        "name": "tx_first_then_uuid",
+        "data_hex": "020a001107713a6f2e0d8b519c9a4e3b7d1e6c2a4f",
+        "tx_power": 0
+      },
+      {
+        "name": "tx_wrong_length",
+        "data_hex": "030a0400",
+        "tx_power": null
+      },
+      {
+        "name": "tx_truncated",
+        "data_hex": "020a",
+        "tx_power": null
+      },
+      {
+        "name": "empty",
+        "data_hex": "",
+        "tx_power": null
+      }
+    ]
   }
 }

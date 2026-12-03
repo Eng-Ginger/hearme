@@ -30,7 +30,7 @@ import org.hearme.rider.HearMeBeacon
  */
 class BeaconService : Service() {
     companion object {
-        const val NAME = "HearMe-Test"
+        const val NAME = "HearMe"   // <= 8 chars: UUID 18 + TX power 3 + name 2+8 = 31 B
         private const val CHANNEL = "hearme"
         @Volatile var instance: BeaconService? = null; private set
     }

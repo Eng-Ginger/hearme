@@ -2,6 +2,8 @@ package org.hearme.rider
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.bluetooth.le.AdvertiseData
 import android.bluetooth.le.AdvertisingSet
@@ -16,8 +18,10 @@ import java.security.SecureRandom
 
 /**
  * Turns a rider's phone into a HearMe v1.1 beacon: real HearMe packets (type, rolling ID, speed,
- * heading, GPS position, 4-byte HMAC) as legacy BLE advertising every 100 ms, plus a scan response
- * with the HearMe service UUID. Call [update] with each new location fix (about 1 Hz).
+ * heading, GPS position, 4-byte HMAC) as legacy BLE advertising on the 1M PHY every 100 ms (every
+ * phone, iPhones included, sees it), plus a scan response with the HearMe service UUID and the TX
+ * Power Level. If the phone supports LE Coded PHY and extended advertising, the same payload also
+ * goes out on a second, Coded PHY set (long range). Call [update] with each new location fix (~1 Hz).
  *
  * Usage (inside a foreground service in a rider/delivery app):
  *   val beacon = HearMeBeacon(context, type = "e_bike", fleetKey = myFleetKey)
@@ -28,12 +32,17 @@ class HearMeBeacon(
     private val type: String = "e_bike",
     private val fleetKey: ByteArray = HearMeCodec.TEST_FLEET_KEY,
     private val clock: () -> Double = { System.currentTimeMillis() / 1000.0 },
-    /** Adds the adapter's Bluetooth name to the scan response (UUID 18 B + name <= 11 chars fits 31 B). */
+    /** Adds the adapter's Bluetooth name to the scan response (UUID 18 B + TX power 3 B + name <= 8 chars fits 31 B). */
     private val includeName: Boolean = false,
 ) {
-    private val advertiser: BluetoothLeAdvertiser? =
-        (context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter?.bluetoothLeAdvertiser
+    private val adapter: BluetoothAdapter? = (context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
+    private val advertiser: BluetoothLeAdvertiser? = adapter?.bluetoothLeAdvertiser
     private var set: AdvertisingSet? = null
+    private var codedSet: AdvertisingSet? = null
+    /** True if this phone can also send the packet on LE Coded PHY (BLE 5 long range). */
+    val codedSupported: Boolean get() = adapter?.isLeCodedPhySupported == true && adapter.isLeExtendedAdvertisingSupported
+    /** True while the Coded PHY copy is on air. */
+    val isAdvertisingCoded: Boolean get() = codedSet != null
     private var last: Location? = null
     var packetsBuilt = 0L; private set
     var lastError: String? = null; private set
@@ -43,6 +52,7 @@ class HearMeBeacon(
     var advertisingSinceMs = 0L; private set
     val isAdvertising: Boolean get() = set != null
     private var callback: AdvertisingSetCallback? = null
+    private var codedCallback: AdvertisingSetCallback? = null
 
     /** Per-install secret, never broadcast; rolling IDs are derived from it every 10 minutes. */
     private val deviceSecret: ByteArray by lazy {
@@ -92,6 +102,7 @@ class HearMeBeacon(
             .setTxPowerLevel(AdvertisingSetParameters.TX_POWER_HIGH)
             .build()
         val scanResponse = AdvertiseData.Builder().addServiceUuid(ParcelUuid.fromString(HearMeCodec.SERVICE_UUID))
+            .setIncludeTxPowerLevel(true)                               // AD 0x0A: receivers' 1 m reference
             .setIncludeDeviceName(includeName).build()
         val cb = object : AdvertisingSetCallback() {
             override fun onAdvertisingSetStarted(s: AdvertisingSet?, txPower: Int, status: Int) {
@@ -101,21 +112,48 @@ class HearMeBeacon(
             override fun onAdvertisingSetStopped(s: AdvertisingSet?) { set = null; advertisingSinceMs = 0L }
         }
         callback = cb
-        adv.startAdvertisingSet(params, advertiseData(buildBody()), scanResponse, null, null, cb)
+        val body = buildBody()
+        adv.startAdvertisingSet(params, advertiseData(body), scanResponse, null, null, cb)
+        if (codedSupported) startCoded(adv, body)
         return true
+    }
+
+    /** Same payload as an extended, non-scannable set on LE Coded PHY (primary and secondary). */
+    @SuppressLint("MissingPermission")
+    private fun startCoded(adv: BluetoothLeAdvertiser, body: ByteArray) {
+        val params = AdvertisingSetParameters.Builder()
+            .setLegacyMode(false)
+            .setConnectable(false)
+            .setScannable(false)
+            .setPrimaryPhy(BluetoothDevice.PHY_LE_CODED)
+            .setSecondaryPhy(BluetoothDevice.PHY_LE_CODED)
+            .setInterval(AdvertisingSetParameters.INTERVAL_LOW)
+            .setTxPowerLevel(AdvertisingSetParameters.TX_POWER_HIGH)
+            .build()
+        val cb = object : AdvertisingSetCallback() {
+            override fun onAdvertisingSetStarted(s: AdvertisingSet?, txPower: Int, status: Int) {
+                if (status == ADVERTISE_SUCCESS) codedSet = s   // failure: legacy 1M keeps going
+            }
+            override fun onAdvertisingSetStopped(s: AdvertisingSet?) { codedSet = null }
+        }
+        codedCallback = cb
+        adv.startAdvertisingSet(params, advertiseData(body), null, null, null, cb)
     }
 
     /** Feed each new GPS fix; the advertised packet is rebuilt (speed, heading, position, rolling ID). */
     @SuppressLint("MissingPermission")
     fun update(location: Location?) {
         if (location != null) last = location
-        set?.setAdvertisingData(advertiseData(buildBody()))
+        val data = advertiseData(buildBody())
+        set?.setAdvertisingData(data)
+        codedSet?.setAdvertisingData(data)
     }
 
     @SuppressLint("MissingPermission")
     fun stop() {
         // must pass the same callback that started the set, otherwise Android keeps advertising
         callback?.let { advertiser?.stopAdvertisingSet(it) }
-        callback = null; set = null; advertisingSinceMs = 0L
+        codedCallback?.let { advertiser?.stopAdvertisingSet(it) }
+        callback = null; codedCallback = null; set = null; codedSet = null; advertisingSinceMs = 0L
     }
 }

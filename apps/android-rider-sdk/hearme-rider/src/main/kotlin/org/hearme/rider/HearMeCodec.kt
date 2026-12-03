@@ -115,10 +115,27 @@ object HearMeCodec {
     }
 
     /** v1.1 scan response: Complete List of 128-bit Service UUIDs with the HearMe UUID (18 bytes). */
-    fun encodeScanResponse(): ByteArray {
+    fun encodeScanResponse(txPower: Int? = null): ByteArray {
         val hex = SERVICE_UUID.replace("-", "")
         val be = ByteArray(16) { i -> hex.substring(i * 2, i * 2 + 2).toInt(16).toByte() }
-        return byteArrayOf(17, 0x07) + be.reversedArray()
+        val sr = byteArrayOf(17, 0x07) + be.reversedArray()
+        if (txPower == null) return sr
+        require(txPower in -127..20) { "txPower out of range" }
+        return sr + byteArrayOf(2, AD_TX_POWER.toByte(), txPower.toByte())   // TX Power Level AD, 21 bytes total
+    }
+
+    const val AD_TX_POWER = 0x0A
+
+    /** TX Power Level (dBm) from AdvData / scan-response data, or null if absent or malformed. */
+    fun txPowerFromAd(ad: ByteArray): Int? {
+        var i = 0
+        while (i < ad.size) {
+            val ln = ad[i].toInt() and 0xFF
+            if (ln == 0 || i + 1 + ln > ad.size) return null
+            if ((ad[i + 1].toInt() and 0xFF) == AD_TX_POWER && ln == 2) return ad[i + 2].toInt()
+            i += 1 + ln
+        }
+        return null
     }
 
     /** The public test fleet key from protocol/test_vectors.json (no security; for demos only). */
