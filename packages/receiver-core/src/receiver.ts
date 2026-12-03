@@ -2,7 +2,7 @@
 // firmware/lib/hearme_receiver. tests/cross_language/run_all.py proves identical outputs.
 import {
   INFRA_TYPES, type BeaconType, type Packet, DecodeError, decode, epochOf, hexToBytes, verify,
-  speedMps, headingDeg,
+  speedMps, headingDeg, PEDESTRIAN_KEY, PED_LOW_VISION, PED_CROSSING_NOW, PED_AT_CROSSING,
 } from "@hearme/protocol";
 
 export const IGNORE = 0, AWARE = 1, WARN = 2, URGENT = 3;
@@ -25,6 +25,8 @@ export interface Config {
   /** Busy junction: admit/evict by (level, approaching, -time to reach | -distance), judging a newcomer
    *  by the geometry of its first packet. False = v1.1 rule. */
   priority_admit: boolean;
+  /** Two-way warning (v1.3): a rider's receiver. Pedestrian beacons are ignored unless rider_mode. */
+  rider_mode: boolean; ped_alert_dist_m: number; ped_near_m: number; ped_rearm_dist_m: number; ped_realert_s: number;
 }
 
 export const DEFAULT_CONFIG: Config = {
@@ -36,6 +38,7 @@ export const DEFAULT_CONFIG: Config = {
   min_approach_mps: 0.8, moving_mps: 0.5, alert_repeat_s: 4.0, bus_announce_dist_m: 30.0,
   infra_announce_dist_m: 12.0, infra_reannounce_s: 120.0, require_mac: false, use_position: true,
   fleet_key: null, max_tracks: 32, tx_ref_offset_db: -60.0, priority_admit: false,
+  rider_mode: false, ped_alert_dist_m: 40.0, ped_near_m: 15.0, ped_rearm_dist_m: 60.0, ped_realert_s: 30.0,
 };
 
 /** Named radio profiles (applied on top of the defaults). "phone": a rider's phone as the beacon,
@@ -45,7 +48,7 @@ export const PROFILES: Record<string, Partial<Config>> = {
   phone: { tx_power_1m: -69.0, path_loss_n: 1.37 },
 };
 
-export type EventKind = "vehicle_aware" | "vehicle_warn" | "vehicle_urgent" | "bus_arriving" | "place";
+export type EventKind = "vehicle_aware" | "vehicle_warn" | "vehicle_urgent" | "bus_arriving" | "place" | "pedestrian_ahead";
 export interface AlertEvent {
   t: number; id: string; kind: EventKind; type: BeaconType; side: Side;
   seconds: number | null; urgency: number; text_en: string; text_ar: string;
@@ -92,6 +95,10 @@ const SIDE_AR: Record<Side, string> = { left: "من يسارك", right: "من ي
 const DOOR_EN: Record<string, string> = { front: "front", middle: "middle", rear: "rear", unknown: "" };
 const DOOR_AR: Record<string, string> = { front: "الأمامي", middle: "الأوسط", rear: "الخلفي", unknown: "" };
 const BUS_SIDE_EN: Record<Side, string> = { left: "on your left", right: "on your right", ahead: "ahead", behind: "behind you", unknown: "" };
+export const PED_EN = "Pedestrian with low vision crossing ahead, slow down";
+export const PED_AR = "شخص ضعيف البصر يعبر أمامك، خفّف السرعة";
+const PED_EN_PLAIN = "Pedestrian crossing ahead, slow down";
+const PED_AR_PLAIN = "شخص يعبر أمامك، خفّف السرعة";
 const PLACE_EN: Record<string, string> = { bus_stop: "Bus stop", crossing: "Crossing", school_zone: "School zone" };
 const PLACE_AR: Record<string, string> = { bus_stop: "موقف حافلات", crossing: "معبر مشاة", school_zone: "منطقة مدرسية" };
 
@@ -168,6 +175,11 @@ export class Receiver {
       throw e;
     }
     let verified = false;
+    if (p.type === "pedestrian") {
+      // public key: an integrity check only (anyone may send this packet)
+      if (!verify(payload, PEDESTRIAN_KEY, epochOf(t))) { this.packetsRejected++; return []; }
+      return this.processPacket(t, rssi, p, true, txPower);
+    }
     if (this.cfg.fleet_key !== null) {
       verified = verify(payload, this.cfg.fleet_key, epochOf(t));
       if (!verified && this.cfg.require_mac) { this.packetsRejected++; return []; }
@@ -177,6 +189,7 @@ export class Receiver {
 
   processPacket(t: number, rssi: number, p: Packet, verified = false, txPower: number | null = null): AlertEvent[] {
     const cfg = this.cfg;
+    if (p.type === "pedestrian" && !cfg.rider_mode) return [];
     const p1m = txPower === null ? null : txPower + cfg.tx_ref_offset_db;
     const key = p.rolling_id + ":" + p.type;
     let tr = this.tracks.get(key);
@@ -240,7 +253,7 @@ export class Receiver {
 
   private newcomerKey(t: number, rssi: number, p: Packet, p1m: number | null): [number, number, number] {
     const dist0 = rssiToDistance(rssi, this.cfg, p1m);
-    if (INFRA_TYPES.has(p.type)) return [IGNORE, 0, -dist0];
+    if (INFRA_TYPES.has(p.type) || p.type === "pedestrian") return [IGNORE, 0, -dist0];
     const tmp: Track = {
       id: p.rolling_id, type: p.type, first_t: t, last_t: t, packets: 1, rssi_ema: rssi, dist: dist0, rate: 0.0,
       level: IGNORE, lower_since: -1.0, warn_since: -1.0, last_alert_t: [-1e9, -1e9, -1e9, -1e9], announced: false,
@@ -318,6 +331,23 @@ export class Receiver {
   private evaluate(tr: Track, t: number): AlertEvent[] {
     const cfg = this.cfg, p = tr.pkt;
     const events: AlertEvent[] = [];
+    if (p.type === "pedestrian") {
+      // rider mode, RSSI only (the packet has no position): alert once per approach
+      tr.geo_dist = null;
+      const pf = p.ped_flags ?? 0;
+      const crossing = (pf & (PED_CROSSING_NOW | PED_AT_CROSSING)) !== 0;
+      const closing = tr.packets >= 3 && -tr.rate >= cfg.min_approach_mps;
+      if (crossing && tr.dist <= cfg.ped_alert_dist_m && (tr.dist <= cfg.ped_near_m || closing)) {
+        if (!tr.announced && t - tr.last_announce_t >= cfg.ped_realert_s) {
+          tr.announced = true; tr.last_announce_t = t; tr.level = WARN;
+          const low = (pf & PED_LOW_VISION) !== 0;
+          events.push(this.ev(tr, t, "pedestrian_ahead", WARN, "ahead", null, low ? PED_EN : PED_EN_PLAIN, low ? PED_AR : PED_AR_PLAIN));
+        }
+      } else if (tr.dist > cfg.ped_rearm_dist_m) {
+        tr.announced = false; tr.level = IGNORE;
+      }
+      return events;
+    }
     if (INFRA_TYPES.has(p.type)) {
       tr.geo_dist = null;
       if (tr.dist <= cfg.infra_announce_dist_m && (!tr.announced || t - tr.last_announce_t >= cfg.infra_reannounce_s)) {
