@@ -1,7 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { Canvas } from "@react-three/fiber";
-import * as THREE from "three";
-import { World } from "./scene/World";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import { Fallback, isWeakDevice } from "./ui/Fallback";
 import { audio, speech } from "./audio/audio";
 import { engine } from "./sim/engine";
 import { store, useUI } from "./state/store";
@@ -22,6 +20,8 @@ function walkDir(key: string, yawDeg: number): -1 | 1 {
 }
 
 const params = new URLSearchParams(location.search);
+// three.js + r3f + drei live in their own chunks and load only when the 3D street is shown.
+const Stage3D = lazy(() => import("./scene/Stage3D"));
 
 function useStageScale(director: boolean) {
   const [scale, setScale] = useState(1);
@@ -54,6 +54,12 @@ function Help() {
 }
 
 export default function App() {
+  const [full, setFull] = useState(() => !isWeakDevice());
+  if (!full) return <Fallback onTry={() => setFull(true)} />;
+  return <Lab />;
+}
+
+function Lab() {
   const director = useUI((s) => s.director);
   const quality = useUI((s) => (s.quality === "auto" ? s.autoLevel : s.quality));
   const scale = useStageScale(director);
@@ -101,15 +107,9 @@ export default function App() {
   return (
     <div className="app">
       <div className={`stage ${director ? "director" : ""}`} style={stageStyle}>
-        <Canvas
-          shadows="soft"
-          dpr={director ? 1 : quality === "high" ? [1, 1.75] : quality === "medium" ? [1, 1.25] : 1}
-          camera={{ fov: 62, near: 0.1, far: 500, position: [0, 1.6, 4.6] }}
-          gl={{ antialias: true, powerPreference: "high-performance" }}
-          onCreated={({ gl }) => { gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.0; }}
-        >
-          <World />
-        </Canvas>
+        <Suspense fallback={null}>
+          <Stage3D director={director} quality={quality} />
+        </Suspense>
         <BlindOverlay />
         <EdgeFlash />
         <TitleCard />

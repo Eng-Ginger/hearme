@@ -1,6 +1,5 @@
 // Top control bar, landing screen and phone frame.
 import { useEffect } from "react";
-import { useProgress } from "@react-three/drei";
 import { PhoneApp } from "@hearme/receiver-pwa";
 import { engine, type HearMeMode } from "../sim/engine";
 import { SCENARIOS } from "../sim/scenarios";
@@ -79,7 +78,8 @@ export function PhoneFrame() {
 }
 
 function LoadBar() {
-  const { progress, active } = useProgress();
+  const progress = useUI((s) => s.loadPct);
+  const active = useUI((s) => s.loadActive);
   const done = !active && progress >= 100;
   return (
     <div className="l-load" role="progressbar" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100} aria-label="Loading the street">

@@ -171,3 +171,10 @@ kbd { background: #2a2b30; border: 1px solid #444; border-bottom-width: 2px; bor
   .director-btn { padding: 6px 9px; white-space: nowrap; }
   .bar select { max-width: 180px; }
 }
+
+/* phone / weak-device fallback (no 3D downloaded) */
+.fallback { min-height: 100vh; background: #10141c; color: #e8edf5; display: flex; flex-direction: column; align-items: center; }
+.fb-poster { width: 100%; max-width: 1200px; height: auto; display: block; }
+.fb-inner { max-width: 560px; padding: 20px 20px 40px; text-align: center; }
+.fb-text { line-height: 1.5; opacity: .9; }
+.fallback a { color: #8fd0ff; }

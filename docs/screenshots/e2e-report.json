@@ -3,57 +3,57 @@
   "checkpoints": [
     {
       "name": "intro",
-      "wallS": 0.722,
+      "wallS": 0.445,
       "simT": 0,
       "caption": "",
       "spoken": ""
     },
     {
       "name": "sighted-street",
-      "wallS": 12.253,
-      "simT": 9.25,
+      "wallS": 12.341,
+      "simT": 9.22,
       "caption": "Petrol motorbikes and cars announce themselves. You hear them coming.",
       "spoken": ""
     },
     {
       "name": "blind-off",
-      "wallS": 18.869,
-      "simT": 17.27,
+      "wallS": 18.847,
+      "simT": 17.25,
       "caption": "HearMe is OFF. Listen.",
       "spoken": ""
     },
     {
       "name": "heard-nothing",
-      "wallS": 30.518,
-      "simT": 29.27,
+      "wallS": 30.546,
+      "simT": 29.3,
       "caption": "You heard nothing. An electric bike just passed 2.0 m in front of you at 26 km/h.",
       "spoken": ""
     },
     {
       "name": "hearme-on-alert",
-      "wallS": 40.808,
-      "simT": 39.49,
+      "wallS": 40.686,
+      "simT": 39.38,
       "caption": "",
       "spoken": "Electric bike, fast, from your left, 9 seconds"
     },
     {
       "name": "warned-caption",
-      "wallS": 50.693,
-      "simT": 49.44,
+      "wallS": 50.652,
+      "simT": 49.42,
       "caption": "HearMe warned you 9.1 s before it passed, from your left. No internet. Nothing installed on the road.",
       "spoken": "Stop! Electric bike, fast, from your left, 4 seconds"
     },
     {
       "name": "bus-arriving",
-      "wallS": 66.558,
-      "simT": 65.3,
+      "wallS": 66.553,
+      "simT": 65.32,
       "caption": "",
       "spoken": "Bus 12 arriving, front door on your left"
     },
     {
       "name": "outro",
-      "wallS": 86.41,
-      "simT": 85.1,
+      "wallS": 86.301,
+      "simT": 85.01,
       "caption": "",
       "spoken": "Bus 12 arriving, front door on your left"
     }
@@ -74,7 +74,7 @@
       "muted": true
     },
     {
-      "t": 2.05,
+      "t": 2.07,
       "kind": "place",
       "text": "School zone: Campus Gate",
       "muted": true
@@ -92,19 +92,19 @@
       "muted": true
     },
     {
-      "t": 34.79,
+      "t": 34.78,
       "kind": "place",
       "text": "Crossing: School Xing",
       "muted": false
     },
     {
-      "t": 39.37,
+      "t": 39.35,
       "kind": "vehicle_warn",
       "text": "Electric bike, fast, from your left, 9 seconds",
       "muted": false
     },
     {
-      "t": 44.2,
+      "t": 44.18,
       "kind": "vehicle_urgent",
       "text": "Stop! Electric bike, fast, from your left, 4 seconds",
       "muted": false
@@ -116,13 +116,13 @@
       "muted": false
     },
     {
-      "t": 59.59,
+      "t": 59.57,
       "kind": "vehicle_warn",
       "text": "Bus, fast, from your left, 9 seconds",
       "muted": false
     },
     {
-      "t": 65.29,
+      "t": 65.27,
       "kind": "bus_arriving",
       "text": "Bus 12 arriving, front door on your left",
       "muted": false
@@ -135,16 +135,16 @@
       "passDist": 6.23,
       "kmh": 39.6,
       "leadWarn": null,
-      "leadAudible": 2.0331000000014896,
+      "leadAudible": 2.0168999999999055,
       "mode": "off"
     },
     {
       "key": "director-car",
-      "t": 16,
+      "t": 16.02,
       "passDist": 2.85,
       "kmh": 36,
       "leadWarn": null,
-      "leadAudible": 0,
+      "leadAudible": 0.01680000000004611,
       "mode": "off"
     },
     {
@@ -152,19 +152,19 @@
       "t": 28.35,
       "passDist": 2,
       "kmh": 25.9,
-      "leadWarn": 9.13259999999768,
+      "leadWarn": 9.132999999999779,
       "leadAudible": null,
       "mode": "off"
     },
     {
       "key": "director-ebike",
-      "t": 48.5,
+      "t": 48.48,
       "passDist": 2.04,
       "kmh": 25.9,
-      "leadWarn": 9.133100000001626,
+      "leadWarn": 9.13120000000037,
       "leadAudible": null,
       "mode": "on"
     }
   ],
-  "directorWallS": 86.412
+  "directorWallS": 86.302
 }
