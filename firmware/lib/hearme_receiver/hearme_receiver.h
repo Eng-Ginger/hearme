@@ -64,12 +64,17 @@ typedef struct {
     int    max_tracks;           /* 32 (clamped to 1..HM_RX_MAX_TRACKS) */
     double tx_ref_offset_db;     /* -60.0 1 m RSSI = advertised TX Power Level (AD 0x0A) + this */
     int    priority_admit;       /* 0: busy junction - admit/evict by (level, approaching, -ttr | -dist) */
+    int    rider_mode;           /* 0: two-way warning - a rider's receiver alerts for pedestrian beacons */
+    double ped_alert_dist_m;     /* 40.0 */
+    double ped_near_m;           /* 15.0 */
+    double ped_rearm_dist_m;     /* 60.0 hysteresis: re-arm only beyond this */
+    double ped_realert_s;        /* 30.0 and at least this long after the last alert */
 } hm_rx_config_t;
 
 typedef struct {
     double t;
     char   id[9];                /* rolling id, 8 lowercase hex chars */
-    char   kind[16];             /* vehicle_aware|vehicle_warn|vehicle_urgent|bus_arriving|place */
+    char   kind[20];             /* vehicle_aware|vehicle_warn|vehicle_urgent|bus_arriving|place|pedestrian_ahead */
     char   type[16];             /* e_bike, bus, bus_stop, ... */
     char   side[8];              /* left|right|ahead|behind|unknown */
     int    has_seconds;          /* 0 = Python None */
@@ -98,7 +103,7 @@ typedef struct {
     double   last_announce_t;
     int      verified;
     /* last packet (decoded) */
-    uint8_t  p_type, p_speed_raw, p_heading_raw, p_gps_valid, p_has_position, p_door, p_braking;
+    uint8_t  p_type, p_speed_raw, p_heading_raw, p_gps_valid, p_has_position, p_door, p_braking, p_ped_flags;
     int32_t  p_lat_e7, p_lon_e7;
     char     p_route[6 * 3 + 1];  /* UTF-8, non-ASCII bytes -> U+FFFD like Python */
     char     p_name[12 * 3 + 1];

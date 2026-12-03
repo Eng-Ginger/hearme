@@ -237,6 +237,48 @@
       "length": 20
     },
     {
+      "name": "pedestrian_crossing",
+      "valid": true,
+      "epoch": 3000000,
+      "fields": {
+        "type": "pedestrian",
+        "rolling_id": "3ea79698",
+        "speed_raw": 255,
+        "heading_raw": 255,
+        "braking": false,
+        "gps_valid": false,
+        "reversing": false,
+        "lat_e7": null,
+        "lon_e7": null,
+        "ped_flags": 5
+      },
+      "payload_hex": "193ea7969800ffff053ce6cf4d",
+      "adv_hex": "10ffffff193ea7969800ffff053ce6cf4d",
+      "mac_hex": "3ce6cf4d",
+      "length": 13
+    },
+    {
+      "name": "pedestrian_button",
+      "valid": true,
+      "epoch": 3000000,
+      "fields": {
+        "type": "pedestrian",
+        "rolling_id": "a11ce000",
+        "speed_raw": 255,
+        "heading_raw": 255,
+        "braking": false,
+        "gps_valid": false,
+        "reversing": false,
+        "lat_e7": null,
+        "lon_e7": null,
+        "ped_flags": 3
+      },
+      "payload_hex": "19a11ce00000ffff03d2280eca",
+      "adv_hex": "10ffffff19a11ce00000ffff03d2280eca",
+      "mac_hex": "d2280eca",
+      "length": 13
+    },
+    {
       "name": "too_short",
       "valid": false,
       "failure": "decode",
@@ -284,6 +326,34 @@
       "failure": "mac_far_epoch",
       "epoch": 3000005,
       "payload_hex": "10c04cbd1406482da086240fd4b21621c64fc19e"
+    },
+    {
+      "name": "pedestrian_with_speed",
+      "valid": false,
+      "failure": "decode",
+      "epoch": 3000000,
+      "payload_hex": "19a11ce000001eff03d2280eca"
+    },
+    {
+      "name": "pedestrian_with_flags",
+      "valid": false,
+      "failure": "decode",
+      "epoch": 3000000,
+      "payload_hex": "19a11ce00002ffff03d2280eca"
+    },
+    {
+      "name": "pedestrian_reserved_flags",
+      "valid": false,
+      "failure": "decode",
+      "epoch": 3000000,
+      "payload_hex": "19a11ce00000ffff09d2280eca"
+    },
+    {
+      "name": "pedestrian_bad_length",
+      "valid": false,
+      "failure": "decode",
+      "epoch": 3000000,
+      "payload_hex": "19a11ce00000ffff03d2280eca00"
     }
   ],
   "scan_response": {
@@ -466,5 +536,11 @@
         "interval_ms": 250
       }
     ]
+  },
+  "pedestrian": {
+    "description": "v1.3 pedestrian beacons are MACed with the PUBLIC key SHA-256('HearMe public pedestrian key v1') (integrity only). payload_hex = pedestrian_crossing encoded with that key.",
+    "pedestrian_key_hex": "ba4f6b702d5b0c7b7cfbca3dab3a2a781f1eec41d91b28f98c5b8c871a9073ff",
+    "epoch": 3000000,
+    "payload_hex": "193ea7969800ffff052787c9c2"
   }
 }

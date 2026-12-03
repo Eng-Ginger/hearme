@@ -25,7 +25,12 @@ object HearMeCodec {
         return ms.coerceIn(100, 250).toInt()
     }
 
-    val TYPES = listOf("e_bike", "e_scooter", "tuk_tuk", "car", "bus", "bus_stop", "crossing", "school_zone", "motorcycle")
+    val TYPES = listOf("e_bike", "e_scooter", "tuk_tuk", "car", "bus", "bus_stop", "crossing", "school_zone", "motorcycle", "pedestrian")
+    /** Two-way warning (v1.3): pedestrian flags and the PUBLIC MAC key SHA-256("HearMe public pedestrian key v1"). */
+    const val PED_LOW_VISION = 0x01
+    const val PED_CROSSING_NOW = 0x02
+    const val PED_AT_CROSSING = 0x04
+    val PEDESTRIAN_KEY: ByteArray = hexToBytes("ba4f6b702d5b0c7b7cfbca3dab3a2a781f1eec41d91b28f98c5b8c871a9073ff")
     private val INFRA = setOf("bus_stop", "crossing", "school_zone")
     private val DOORS = listOf("front", "middle", "rear", "unknown")
 
@@ -49,6 +54,7 @@ object HearMeCodec {
         val ramp: Boolean = false,
         val shortCode: Int = 0,
         val name: String = "",
+        val pedFlags: Int = 0,                  // pedestrian only
     )
 
     /** Python: max(0, min(254, int(mps * 10 + 0.5))). */
@@ -96,6 +102,8 @@ object HearMeCodec {
         require(code >= 0) { "unknown type ${p.type}" }
         require(p.rollingId.size == 4) { "rolling id must be 4 bytes" }
         val infra = p.type in INFRA
+        if (p.type == "pedestrian") require(p.latE7 == null && p.lonE7 == null && !p.braking && !p.gpsValid && !p.reversing &&
+            p.speedRaw == SPEED_UNKNOWN && p.headingRaw == HEADING_UNKNOWN) { "pedestrian packets carry no position, motion or flags" }
         val hasPos = p.latE7 != null && p.lonE7 != null && !infra
         val flags = (if (p.braking) FLAG_BRAKING else 0) or (if (p.gpsValid) FLAG_GPS_VALID else 0) or
             (if (hasPos) FLAG_HAS_POSITION else 0) or (if (p.reversing) FLAG_REVERSING else 0)
@@ -110,9 +118,44 @@ object HearMeCodec {
         } else if (infra) {
             b.putShort((p.shortCode and 0xFFFF).toShort())
             b.put(fixedAscii(p.name, 12))
+        } else if (p.type == "pedestrian") {
+            b.put((p.pedFlags and 0x07).toByte())
         }
         val body = b.array().copyOf(b.position())
         return body + mac(fleetKey, epoch, body)
+    }
+
+    /** What a rider app needs from a received packet (full decode rules of SPEC 3.8; MAC not checked). */
+    data class Header(val type: String, val rollingIdHex: String, val pedFlags: Int)
+
+    /** Decode manufacturer data (after the company ID); null if it breaks any SPEC 3.8 rule. */
+    fun decodeHeader(d: ByteArray): Header? {
+        if (d.size < 8 + 4) return null
+        val ver = (d[0].toInt() and 0xFF) shr 4
+        val code = d[0].toInt() and 0x0F
+        if (ver != VERSION || code >= TYPES.size) return null
+        val type = TYPES[code]
+        val flags = d[5].toInt() and 0xFF
+        val hasPos = (flags and FLAG_HAS_POSITION) != 0
+        val infra = type in INFRA
+        if (infra && hasPos) return null
+        val speed = d[6].toInt() and 0xFF
+        val heading = d[7].toInt() and 0xFF
+        if (type == "pedestrian" && (flags != 0 || speed != SPEED_UNKNOWN || heading != HEADING_UNKNOWN)) return null
+        if (heading != HEADING_UNKNOWN && heading >= 180) return null
+        val extra = when { type == "bus" -> 7; infra -> 14; type == "pedestrian" -> 1; else -> 0 }
+        if (d.size != 8 + (if (hasPos) 8 else 0) + extra + 4) return null
+        var ped = 0
+        if (type == "pedestrian") { ped = d[8].toInt() and 0xFF; if (ped and 0xF8 != 0) return null }
+        return Header(type, bytesToHex(d.copyOfRange(1, 5)), ped)
+    }
+
+    /** True if the 4-byte MAC matches `key` for epoch-1, epoch or epoch+1 (SPEC 7.2). */
+    fun verify(d: ByteArray, key: ByteArray, epoch: Long): Boolean {
+        if (d.size < 4) return false
+        val body = d.copyOfRange(0, d.size - 4)
+        val m = d.copyOfRange(d.size - 4, d.size)
+        return (-1..1).any { java.security.MessageDigest.isEqual(mac(key, (epoch + it) and 0xFFFFFFFFL, body), m) }
     }
 
     /** Full legacy advertising data: one manufacturer-specific AD structure (<= 31 bytes). */

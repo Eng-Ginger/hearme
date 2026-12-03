@@ -65,4 +65,16 @@ RUN = dict(
     phone_gps_error=True,
 )
 
+# Two-way warning (v1.3): riders' phones hear the pedestrian's beacon and the rider slows down.
+# Every value here is an ASSUMPTION (no field data yet); results are labelled as such.
+TWO_WAY = dict(
+    alert_dist_m=40.0,      # receiver-core ped_alert_dist_m: rider alerted within 40 m of a pedestrian at the crossing
+    detect_p=0.9,           # ASSUMPTION: share of approaches in which the rider's phone hears the beacon in time
+    react_s=1.0,            # ASSUMPTION: rider perception-reaction time to a voice + vibration alert
+    decel_mps2=1.5,         # ASSUMPTION: comfortable bicycle / e-scooter braking
+    slow_mps=10.0 / 3.6,    # ASSUMPTION: warned riders slow to 10 km/h
+    stop_line_m=2.5,        # "slow_yield": a slowed rider gives way - stops 2.5 m before the crossing while the
+                            # pedestrian waits at the kerb or is on the road, then goes on at 10 km/h
+)
+
 SEED = 20270101                      # base seed; every attempt derives its own SeedSequence from it

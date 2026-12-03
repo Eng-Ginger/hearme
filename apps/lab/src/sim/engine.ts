@@ -2,8 +2,9 @@
 // receiver-core. Lives outside React; the scene, audio and panels read from it.
 import {
   encode, epochOf, rollingIdFor, speedToRaw, headingToRaw, bytesToHex, TEST_FLEET_KEY, type Packet,
+  PEDESTRIAN_KEY, PED_LOW_VISION, PED_AT_CROSSING, PED_CROSSING_NOW, SPEED_UNKNOWN, HEADING_UNKNOWN,
 } from "@hearme/protocol";
-import { Receiver, type AlertEvent, type TrackState } from "@hearme/receiver-core";
+import { Receiver, PROFILES, type AlertEvent, type TrackState } from "@hearme/receiver-core";
 import { RADIO, GPS, AUDIO_MODEL, type CarryMode } from "../config/radio";
 import { Rng, T0, toLatLon, compassOf, relAngle } from "./util";
 import { INFRA, laneZ, SILENT, type InfraSpec, type Scenario, type VehicleSpec, type VType } from "./scenarios";
@@ -38,6 +39,10 @@ export interface VehicleInst {
   audibleAccum: number;
   history: { t: number; d: number; est: number | null; gps: number | null; rssi: number | null }[];
   gone: boolean;
+  /** two-way warning: the rider app's own receiver (rider_mode) and when it warned */
+  riderRx: Receiver | null;
+  riderAlertT: number | null;
+  pedShadow: { shadow: { t: number; s: number } | null };
 }
 
 interface InfraInst { spec: InfraSpec; rng: Rng; secret: Uint8Array; rid: string; nextAdv: number; shadow: { t: number; s: number } | null; packets: number }
@@ -51,7 +56,12 @@ export type LabEvent =
   | { kind: "alert"; alert: AlertEvent; uid: number | null; bearing: number | null; muted: boolean }
   | { kind: "pass"; pass: PassRecord }
   | { kind: "roster" }
-  | { kind: "reset" };
+  | { kind: "reset" }
+  | { kind: "rider"; uid: number; alert: AlertEvent }
+  | { kind: "twoway"; on: boolean; sending: boolean };
+
+/** Two-way warning, rider reaction: ASSUMPTIONS, same as sim/mc_params.py TWO_WAY. */
+export const RIDER_REACTION = { reactS: 1.0, decelMps2: 1.5, slowMps: 10 / 3.6 };
 
 /** Lab receiver overrides: announce stops/crossings only when within ~8 m (RSSI estimate), so a stop
  *  26 m away is not announced from the crossing because of shadowing (docs/limitations.md #7). */
@@ -90,6 +100,46 @@ export class Engine {
   private listeners = new Set<(e: LabEvent) => void>();
   private bc: BroadcastChannel | null = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(RADIO_CHANNEL) : null;
   private spawnCounts = new Map<string, number>();
+  /** Two-way warning (opt-in, off by default): "Let riders know I'm crossing". */
+  twoWay = false;
+  /** Pedestrian beacon on air now (twoWay and at a crossing, or within 60 s of "I'm crossing"). */
+  pedSending = false;
+  crossingPressedAt = -1e9;
+  private pedNextAdv = 0;
+  private pedSecret = crypto.getRandomValues(new Uint8Array(16));   // never broadcast; new each page load
+
+  constructor() {
+    if (this.bc) this.bc.onmessage = (m: MessageEvent) => {
+      const d = m.data;
+      if (d?.k === "twoway") this.setTwoWay(!!d.on, false);
+      else if (d?.k === "crossing") this.pressCrossing(false);
+    };
+  }
+
+  setTwoWay(on: boolean, broadcast = true) {
+    this.twoWay = on;
+    if (broadcast) this.post({ k: "twoway", on });
+    this.updatePedSending(true);
+  }
+
+  pressCrossing(broadcast = true) {
+    this.crossingPressedAt = this.t;
+    if (broadcast) this.post({ k: "crossing" });
+    this.updatePedSending(true);
+  }
+
+  private nearCrossing() {
+    return INFRA.some((i) => i.type === "crossing" && Math.hypot(i.x - this.ped.x, i.z - this.ped.z) <= 12);
+  }
+
+  private updatePedSending(force = false) {
+    const s = this.twoWay && (this.nearCrossing() || this.t - this.crossingPressedAt < 60);
+    if (s !== this.pedSending || force) {
+      this.pedSending = s;
+      this.post({ k: "pedtx", on: s, twoWay: this.twoWay });
+      this.emit({ kind: "twoway", on: this.twoWay, sending: s });
+    }
+  }
 
   on(fn: (e: LabEvent) => void): () => void { this.listeners.add(fn); return () => this.listeners.delete(fn); }
   private emit(e: LabEvent) { for (const fn of this.listeners) fn(e); }
@@ -106,6 +156,8 @@ export class Engine {
     this.spawnIdx = scenario.vehicles.map(() => 0);
     this.spawnCounts.clear();
     this.ridToUid.clear();
+    this.crossingPressedAt = -1e9;
+    this.pedNextAdv = 0;
     if (!opts.keepStats) { this.passes = []; this.alerts = []; this.gainedTotal = 0; this.gainedCount = 0; }
     this.resetReceiver();
     this.infra = INFRA.map((spec, i) => {
@@ -150,6 +202,7 @@ export class Engine {
       fix: null, nextAdv: this.t + rng.uniform(0, RADIO.advIntervalS), shadow: null, packets: 0, lastRssi: null,
       trueDist: 999, minDist: 999, passed: false, tPass: null, firstWarnT: null, firstAudibleT: null, audibleAccum: 0,
       history: [], gone: false,
+      riderRx: spec.riderApp ? new Receiver({ ...PROFILES.phone, rider_mode: true }) : null, riderAlertT: null, pedShadow: { shadow: null },
     };
     this.vehicles.push(v);
     this.ridToUid.set(v.rid, v.uid);
@@ -188,6 +241,8 @@ export class Engine {
       if ((v.x - this.ped.x) * v.dir > 140) { v.gone = true; rosterChanged = true; }
     }
     for (const inf of this.infra) this.radioInfra(inf, t);
+    this.updatePedSending();
+    if (this.pedSending) this.radioPedestrian(t);
     if (rosterChanged) {
       this.vehicles = this.vehicles.filter((v) => !v.gone);
       this.emit({ kind: "roster" });
@@ -199,6 +254,7 @@ export class Engine {
       this.receiver.tick(T0 + t);
       this.post({ k: "pose", t: T0 + t, lat, lon, heading: this.ped.yaw });
       this.post({ k: "tick", t: T0 + t });
+      if (Math.round(t * 10) % 10 === 0) this.post({ k: "pedtx", on: this.pedSending, twoWay: this.twoWay });
       for (const v of this.vehicles) {
         const st = this.trackFor(v);
         v.history.push({ t, d: v.trueDist, est: st ? st.dist : null, gps: st?.geo_dist ?? null, rssi: v.lastRssi });
@@ -209,6 +265,14 @@ export class Engine {
 
   private move(v: VehicleInst, h: number) {
     const s = v.spec;
+    if (v.riderAlertT !== null) {
+      // two-way warning: rider reacts, slows to 10 km/h, then speeds up again once past the crossing
+      if (!v.passed && this.t - v.riderAlertT >= RIDER_REACTION.reactS && v.v > RIDER_REACTION.slowMps) {
+        v.v = Math.max(RIDER_REACTION.slowMps, v.v - RIDER_REACTION.decelMps2 * h); v.braking = true;
+      } else if (v.passed && (v.x - this.ped.x) * v.dir > 8 && v.v < s.speed) {
+        v.v = Math.min(s.speed, v.v + 1.0 * h); v.braking = false;
+      }
+    }
     if (s.stopAtX !== undefined && v.phase !== "leaving") {
       const remaining = (s.stopAtX - v.x) * v.dir;
       const decel = s.type === "bus" ? 0.67 : 1.3; // buses ease into stops from ~60 m
@@ -321,6 +385,33 @@ export class Engine {
     if (this.receiverMode !== "gps") p.gps_valid = false;
     if (v.type === "bus") { p.route = v.spec.route ?? ""; p.door = "front"; p.ramp = true; }
     return p;
+  }
+
+  /** The pedestrian's anonymous crossing beacon, heard by riders' apps (rider_mode receivers). */
+  private radioPedestrian(t: number) {
+    while (this.pedNextAdv <= t) {
+      const at = this.pedNextAdv;
+      this.pedNextAdv = Math.max(at, t - 0.2) + RADIO.advIntervalS + Math.random() * RADIO.advDelayMaxS;
+      const tAbs = T0 + at, epoch = epochOf(tAbs);
+      const flags = PED_LOW_VISION | (this.nearCrossing() ? PED_AT_CROSSING : 0) | (this.t - this.crossingPressedAt < 60 ? PED_CROSSING_NOW : 0);
+      const p: Packet = {
+        type: "pedestrian", rolling_id: rollingIdFor(this.pedSecret, epoch), speed_raw: SPEED_UNKNOWN, heading_raw: HEADING_UNKNOWN,
+        braking: false, gps_valid: false, reversing: false, lat_e7: null, lon_e7: null, ped_flags: flags,
+      };
+      const payload = encode(p, PEDESTRIAN_KEY, epoch);
+      for (const v of this.vehicles) {
+        if (!v.riderRx || v.passed) continue;
+        const d = Math.hypot(v.x - this.ped.x, v.z - this.ped.z);
+        if (d > 160) continue;
+        const rssi = this.channelRssi(v.rng, v.pedShadow, at, d, v.x, v.z, RADIO.phoneBeaconOffsetDb);
+        if (rssi === null) continue;
+        for (const a of v.riderRx.processPayload(tAbs, rssi, payload)) {
+          if (a.kind !== "pedestrian_ahead") continue;
+          if (v.riderAlertT === null) v.riderAlertT = this.t;
+          this.emit({ kind: "rider", uid: v.uid, alert: a });
+        }
+      }
+    }
   }
 
   private radioInfra(inf: InfraInst, t: number) {

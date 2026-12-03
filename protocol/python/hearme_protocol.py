@@ -32,9 +32,17 @@ AD_TX_POWER = 0x0A           # TX Power Level AD: 1 signed byte, dBm
 SCAN_RESPONSE_TX_LEN = 21    # UUID AD (18) + TX Power Level AD (3)
 
 TYPES = ["e_bike", "e_scooter", "tuk_tuk", "car", "bus", "bus_stop",
-         "crossing", "school_zone", "motorcycle"]
+         "crossing", "school_zone", "motorcycle", "pedestrian"]
 TYPE_CODE = {name: i for i, name in enumerate(TYPES)}
 INFRA_TYPES = {"bus_stop", "crossing", "school_zone"}
+
+# Two-way warning (v1.3, opt-in): anonymous "vulnerable pedestrian" beacon, type 9. No position, no
+# speed/heading, flags 0; one byte of pedestrian flags. Its MAC uses this PUBLIC key (integrity only,
+# anyone can send it): SHA-256("HearMe public pedestrian key v1").
+PED_LOW_VISION = 0x01      # the sender is blind or has low vision
+PED_CROSSING_NOW = 0x02    # the user pressed "I'm crossing"
+PED_AT_CROSSING = 0x04     # the phone hears a crossing beacon nearby
+PEDESTRIAN_KEY = hashlib.sha256(b"HearMe public pedestrian key v1").digest()
 
 FLAG_BRAKING = 0x01
 FLAG_GPS_VALID = 0x02
@@ -66,6 +74,7 @@ class Packet:
     ramp: bool = False                # bus only
     short_code: int = 0               # infrastructure only
     name: str = ""                    # infrastructure only
+    ped_flags: int = 0                # pedestrian only (PED_*)
     mac: str = ""                     # filled by decode
     version: int = VERSION
 
@@ -95,6 +104,8 @@ class Packet:
             d.update(route=self.route, door=self.door, ramp=self.ramp)
         if self.type in INFRA_TYPES:
             d.update(short_code=self.short_code, name=self.name)
+        if self.type == "pedestrian":
+            d.update(ped_flags=self.ped_flags)
         return d
 
 
@@ -144,6 +155,9 @@ def encode(p: Packet, key: bytes, epoch: int) -> bytes:
     """Return the manufacturer-specific data *after* the 2-byte company ID."""
     if p.type not in TYPE_CODE:
         raise ValueError("unknown type " + p.type)
+    if p.type == "pedestrian" and (p.has_position or p.braking or p.gps_valid or p.reversing
+                                   or p.speed_raw != SPEED_UNKNOWN or p.heading_raw != HEADING_UNKNOWN):
+        raise ValueError("pedestrian packets carry no position, motion or flags")
     has_pos = p.has_position and p.type not in INFRA_TYPES
     flags = ((FLAG_BRAKING if p.braking else 0) | (FLAG_GPS_VALID if p.gps_valid else 0)
              | (FLAG_HAS_POSITION if has_pos else 0) | (FLAG_REVERSING if p.reversing else 0))
@@ -158,6 +172,8 @@ def encode(p: Packet, key: bytes, epoch: int) -> bytes:
         body.append((DOORS.index(p.door) & 0x03) | (0x04 if p.ramp else 0))
     elif p.type in INFRA_TYPES:
         body += struct.pack("<H", p.short_code & 0xFFFF) + _ascii_fixed(p.name, 12)
+    elif p.type == "pedestrian":
+        body.append(p.ped_flags & 0x07)
     out = bytes(body) + compute_mac(key, epoch, bytes(body))
     assert len(out) <= MAX_BODY, len(out)
     return out
@@ -183,11 +199,15 @@ def decode(data: bytes) -> Packet:
     has_pos = bool(flags & FLAG_HAS_POSITION)
     if t in INFRA_TYPES and has_pos:
         raise DecodeError("infrastructure packet with position")
+    if t == "pedestrian" and (flags != 0 or data[6] != SPEED_UNKNOWN or data[7] != HEADING_UNKNOWN):
+        raise DecodeError("pedestrian packet with position or motion")
     expected = HEADER_LEN + (POS_LEN if has_pos else 0) + MAC_LEN
     if t == "bus":
         expected += 7
     elif t in INFRA_TYPES:
         expected += 14
+    elif t == "pedestrian":
+        expected += 1
     if len(data) != expected:
         raise DecodeError("bad length")
     p = Packet(type=t, rolling_id=data[1:5].hex(), speed_raw=data[6], heading_raw=data[7],
@@ -208,6 +228,11 @@ def decode(data: bytes) -> Packet:
         p.short_code = struct.unpack_from("<H", data, off)[0]
         p.name = data[off + 2:off + 14].split(b"\x00")[0].decode("ascii", "replace")
         off += 14
+    elif t == "pedestrian":
+        if data[off] & 0xF8:
+            raise DecodeError("reserved pedestrian flags")
+        p.ped_flags = data[off]
+        off += 1
     p.mac = data[off:off + 4].hex()
     return p
 

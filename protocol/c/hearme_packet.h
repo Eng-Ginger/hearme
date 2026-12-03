@@ -27,19 +27,24 @@
 
 typedef enum {
     HM_E_BIKE = 0, HM_E_SCOOTER, HM_TUK_TUK, HM_CAR, HM_BUS,
-    HM_BUS_STOP, HM_CROSSING, HM_SCHOOL_ZONE, HM_MOTORCYCLE, HM_TYPE_COUNT
+    HM_BUS_STOP, HM_CROSSING, HM_SCHOOL_ZONE, HM_MOTORCYCLE, HM_PEDESTRIAN, HM_TYPE_COUNT
 } hm_type_t;
 
 typedef enum { HM_DOOR_FRONT = 0, HM_DOOR_MIDDLE, HM_DOOR_REAR, HM_DOOR_UNKNOWN } hm_door_t;
 
 typedef enum {
     HM_OK = 0, HM_ERR_SHORT = -1, HM_ERR_VERSION = -2, HM_ERR_TYPE = -3,
-    HM_ERR_LENGTH = -4, HM_ERR_HEADING = -5, HM_ERR_INFRA_POS = -6, HM_ERR_BUF = -7
+    HM_ERR_LENGTH = -4, HM_ERR_HEADING = -5, HM_ERR_INFRA_POS = -6, HM_ERR_BUF = -7, HM_ERR_PED = -8
 } hm_err_t;
 
 static const char *const HM_TYPE_NAMES[HM_TYPE_COUNT] = {
-    "e_bike", "e_scooter", "tuk_tuk", "car", "bus", "bus_stop", "crossing", "school_zone", "motorcycle"
+    "e_bike", "e_scooter", "tuk_tuk", "car", "bus", "bus_stop", "crossing", "school_zone", "motorcycle", "pedestrian"
 };
+/* Two-way warning (v1.3): pedestrian flags and the PUBLIC MAC key SHA-256("HearMe public pedestrian key v1"). */
+#define HM_PED_LOW_VISION   0x01u
+#define HM_PED_CROSSING_NOW 0x02u
+#define HM_PED_AT_CROSSING  0x04u
+static const uint8_t HM_PEDESTRIAN_KEY[32] = { 0xba,0x4f,0x6b,0x70,0x2d,0x5b,0x0c,0x7b,0x7c,0xfb,0xca,0x3d,0xab,0x3a,0x2a,0x78,0x1f,0x1e,0xec,0x41,0xd9,0x1b,0x28,0xf9,0x8c,0x5b,0x8c,0x87,0x1a,0x90,0x73,0xff };
 static const char *const HM_DOOR_NAMES[4] = { "front", "middle", "rear", "unknown" };
 
 typedef struct {
@@ -55,6 +60,7 @@ typedef struct {
     uint8_t  ramp;
     uint16_t short_code;     /* infrastructure */
     char     name[13];       /* infrastructure: NUL-terminated, <= 12 chars */
+    uint8_t  ped_flags;      /* pedestrian: HM_PED_* */
     uint8_t  mac[4];
 } hm_packet_t;
 
@@ -160,6 +166,8 @@ static inline int hm_encode(const hm_packet_t *p, const uint8_t *key, size_t kle
                             uint8_t *out, size_t outcap) {
     uint8_t b[HM_MAX_BODY]; size_t n = 0, i; int infra; uint8_t flags; int haspos;
     if (p->type >= HM_TYPE_COUNT) return HM_ERR_TYPE;
+    if (p->type == HM_PEDESTRIAN && (p->has_position || p->braking || p->gps_valid || p->reversing ||
+        p->speed_raw != HM_SPEED_UNKNOWN || p->heading_raw != HM_HEADING_UNKNOWN)) return HM_ERR_PED;
     infra = hm_is_infra(p->type);
     haspos = p->has_position && !infra;
     flags = (uint8_t)((p->braking ? HM_FLAG_BRAKING : 0) | (p->gps_valid ? HM_FLAG_GPS_VALID : 0) |
@@ -178,6 +186,8 @@ static inline int hm_encode(const hm_packet_t *p, const uint8_t *key, size_t kle
         for (i = 0; i < 12; i++) b[n + i] = 0;
         for (i = 0; i < 12 && p->name[i]; i++) b[n + i] = (uint8_t)p->name[i];
         n += 12;
+    } else if (p->type == HM_PEDESTRIAN) {
+        b[n++] = (uint8_t)(p->ped_flags & 0x07);
     }
     if (n + HM_MAC_LEN > outcap) return HM_ERR_BUF;
     memcpy(out, b, n);
@@ -206,7 +216,8 @@ static inline int hm_decode(const uint8_t *d, size_t len, hm_packet_t *p) {
     if (t >= HM_TYPE_COUNT) return HM_ERR_TYPE;
     flags = d[5]; haspos = (flags & HM_FLAG_HAS_POSITION) != 0; infra = hm_is_infra(t);
     if (infra && haspos) return HM_ERR_INFRA_POS;
-    expected = HM_HEADER_LEN + (haspos ? HM_POS_LEN : 0) + HM_MAC_LEN + (t == HM_BUS ? 7 : (infra ? 14 : 0));
+    if (t == HM_PEDESTRIAN && (flags != 0 || d[6] != HM_SPEED_UNKNOWN || d[7] != HM_HEADING_UNKNOWN)) return HM_ERR_PED;
+    expected = HM_HEADER_LEN + (haspos ? HM_POS_LEN : 0) + HM_MAC_LEN + (t == HM_BUS ? 7 : (infra ? 14 : (t == HM_PEDESTRIAN ? 1 : 0)));
     if (len != expected) return HM_ERR_LENGTH;
     p->version = HM_VERSION; p->type = t; memcpy(p->rolling_id, d + 1, 4);
     p->braking = (flags & HM_FLAG_BRAKING) != 0; p->gps_valid = (flags & HM_FLAG_GPS_VALID) != 0;
@@ -223,6 +234,9 @@ static inline int hm_decode(const uint8_t *d, size_t len, hm_packet_t *p) {
         p->short_code = (uint16_t)(d[off] | (d[off + 1] << 8));
         for (i = 0; i < 12 && d[off + 2 + i]; i++) p->name[i] = (char)(d[off + 2 + i] < 128 ? d[off + 2 + i] : '?');
         p->name[i] = 0; off += 14;
+    } else if (t == HM_PEDESTRIAN) {
+        if (d[off] & 0xF8) return HM_ERR_PED;
+        p->ped_flags = d[off]; off += 1;
     }
     memcpy(p->mac, d + off, 4);
     return HM_OK;

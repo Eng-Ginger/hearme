@@ -25,6 +25,7 @@ class VectorsTest {
             latE7 = opt("lat_e7")?.asInt, lonE7 = opt("lon_e7")?.asInt,
             route = opt("route")?.asString ?: "", door = opt("door")?.asString ?: "unknown", ramp = opt("ramp")?.asBoolean ?: false,
             shortCode = opt("short_code")?.asInt ?: 0, name = opt("name")?.asString ?: "",
+            pedFlags = opt("ped_flags")?.asInt ?: 0,
         )
     }
 
@@ -41,7 +42,7 @@ class VectorsTest {
             assertTrue(adv.size <= 31)
             n++
         }
-        assertEquals(11, n)
+        assertEquals(13, n)
     }
 
     @Test fun rollingIdMatchesPythonReference() {
@@ -64,6 +65,24 @@ class VectorsTest {
             val want = if (o["tx_power"].isJsonNull) null else o["tx_power"].asInt
             assertEquals(o["name"].asString, want, HearMeCodec.txPowerFromAd(HearMeCodec.hexToBytes(o["data_hex"].asString)))
         }
+    }
+
+    @Test fun decodeHeaderFollowsVectors() {
+        for (e in root["vectors"].asJsonArray) {
+            val v = e.asJsonObject
+            val h = HearMeCodec.decodeHeader(HearMeCodec.hexToBytes(v["payload_hex"].asString))
+            if (v["valid"].asBoolean || v["failure"].asString != "decode") {
+                assertTrue(v["name"].asString, h != null)
+                if (v["valid"].asBoolean) {
+                    val f = v["fields"].asJsonObject
+                    assertEquals(f["type"].asString, h!!.type); assertEquals(f["rolling_id"].asString, h.rollingIdHex)
+                    if (f.has("ped_flags")) assertEquals(f["ped_flags"].asInt, h.pedFlags)
+                }
+            } else assertTrue(v["name"].asString, h == null)
+        }
+        val pe = root["pedestrian"].asJsonObject
+        assertEquals(pe["pedestrian_key_hex"].asString, HearMeCodec.bytesToHex(HearMeCodec.PEDESTRIAN_KEY))
+        assertTrue(HearMeCodec.verify(HearMeCodec.hexToBytes(pe["payload_hex"].asString), HearMeCodec.PEDESTRIAN_KEY, pe["epoch"].asLong))
     }
 
     @Test fun adaptiveIntervalMatchesVector() {

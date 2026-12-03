@@ -31,7 +31,7 @@ def build(name, vehicles, duration, seed, config=None, gps=True, loss=0.10, body
           spoof=None, ped=PED, ped_heading=PED_HEADING, description="", pose_acc=None, outage=None, tx=None):
     rng = np.random.default_rng(seed)
     chan = Channel(rng, loss=loss, body_db=body_db)
-    beacons = [Beacon(v, rng, gps=gps and not v.infra) for v in vehicles]
+    beacons = [Beacon(v, rng, gps=gps and not v.infra and v.vtype != "pedestrian") for v in vehicles]
     lat, lon = to_latlon(*ped)
     events = [{"k": "pose", "t": T0, "lat": lat, "lon": lon, "heading": ped_heading}]
     if pose_acc is not None:
@@ -59,7 +59,7 @@ def build(name, vehicles, duration, seed, config=None, gps=True, loss=0.10, body
             continue
         pkt = nb.packet(t)
         tt = round(T0 + t, 4)
-        payload = hp.encode(pkt, hp.TEST_FLEET_KEY, hp.epoch_of(tt))
+        payload = hp.encode(pkt, hp.PEDESTRIAN_KEY if pkt.type == "pedestrian" else hp.TEST_FLEET_KEY, hp.epoch_of(tt))
         ev = {"k": "pkt", "t": tt, "rssi": int(round(r)), "hex": payload.hex()}
         if tx is not None:
             ev["tx"] = tx   # TX Power Level (AD 0x0A) from the scan response
@@ -145,6 +145,16 @@ def scenarios():
         Vehicle("e_bike", (-95, -1.75), 90, 7.0, t_start=1.0, secret=b"prio-rider"),
     ], 16, 15, config={"max_tracks": 2, "priority_admit": True},
         description="Busy junction: table full of near parked bikes (2); priority_admit lets the far approaching rider in.")
+    # v1.3 two-way warning: the receiver is a RIDER's phone; the pedestrian beacon moves relative to it
+    yield build("two_way_rider_alert", [
+        Vehicle("pedestrian", (-90, -4.5), 90, 6.0, secret=b"ped-crossing"),
+        Vehicle("e_bike", (60, -1.75), 270, 6.0, t_start=2.0, secret=b"other-rider"),
+    ], 30, 16, config={"rider_mode": True}, body_db=4.0,
+        description="Rider approaches a crossing pedestrian (relative 6 m/s), passes and rides on: exactly one "
+                    "'pedestrian ahead' alert (hysteresis, no nagging); vehicle beacons give no pedestrian alert.")
+    yield build("two_way_off_by_default", [Vehicle("pedestrian", (-90, -4.5), 90, 6.0, secret=b"ped-crossing")],
+                20, 17, body_db=4.0,
+                description="A pedestrian's own receiver (rider_mode off) ignores pedestrian beacons: no events.")
     yield build("tx_power_level", [Vehicle("e_scooter", (70, 1.75), 270, 6.0, secret=b"txp")], 16, 13,
                 config={"use_position": False}, gps=False, tx=4,
                 description="Beacon advertises TX Power Level +4 dBm: 1 m reference = 4 - 60 = -56 dBm instead of -50.")

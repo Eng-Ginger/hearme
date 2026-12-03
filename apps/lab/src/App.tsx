@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { Fallback, isWeakDevice } from "./ui/Fallback";
 import { TourOverlay } from "./ui/Tour";
+import { RiderScreen, useTwoWayEvents } from "./ui/TwoWay";
 import { startTour } from "./tour/tour";
 import { audio, speech } from "./audio/audio";
 import { engine } from "./sim/engine";
@@ -64,6 +65,7 @@ export default function App() {
 function Lab() {
   const director = useUI((s) => s.director);
   const tour = useUI((s) => s.tour);
+  useTwoWayEvents();
   const tourCard = useUI((s) => s.tourCard);
   const quality = useUI((s) => (s.quality === "auto" ? s.autoLevel : s.quality));
   const scale = useStageScale(director);
@@ -132,6 +134,7 @@ function Lab() {
         {!director && !tour && <ControlBar />}
         {!director && !tour && <SidePanel />}
         {!director && !tour && <ScenarioBlurb />}
+        {!director && !tour && <RiderScreen />}
         <PhoneFrame />
         <Wristband />
         <CaptionBar />

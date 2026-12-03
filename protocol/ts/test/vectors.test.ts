@@ -62,6 +62,14 @@ describe("HearMe TS codec vs shared test vectors", () => {
   it("v1 advertising packets carry no UUID", () => {
     for (const v of VEC.vectors) if (v.valid) expect(hm.hasHearmeUuid(hm.hexToBytes(v.adv_hex))).toBe(false);
   });
+  it("pedestrian beacon: public key and MAC (v1.3)", () => {
+    const pe = VEC.pedestrian;
+    expect(hm.bytesToHex(hm.PEDESTRIAN_KEY)).toBe(pe.pedestrian_key_hex);
+    expect(hm.bytesToHex(hm.sha256(new TextEncoder().encode("HearMe public pedestrian key v1")))).toBe(pe.pedestrian_key_hex);
+    const data = hm.hexToBytes(pe.payload_hex);
+    expect(hm.decode(data).type).toBe("pedestrian");
+    expect(hm.verify(data, hm.PEDESTRIAN_KEY, pe.epoch)).toBe(true);
+  });
   it("sha256 known answer", () => {
     expect(hm.bytesToHex(hm.sha256(new TextEncoder().encode("abc")))).toBe(
       "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");

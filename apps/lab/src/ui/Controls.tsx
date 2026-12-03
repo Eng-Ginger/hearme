@@ -14,6 +14,7 @@ export function loadScenario(id: string) {
   speech.cancel();
   audio.clearVoices();
   engine.reset(sc, { autoSpawn: true });
+  engine.setTwoWay(!!sc.twoWay);   // off by default; only the Two-way scenario turns it on
   audio.setAmbient(sc.ambientDb, sc.night);
   camCtl.yaw = sc.ped.yaw; camCtl.target = null;
   store.set({ scenarioId: sc.id, caption: "", spoken: "" });

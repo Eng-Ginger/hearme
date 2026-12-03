@@ -65,6 +65,11 @@ void hm_rx_default_config(hm_rx_config_t *c) {
     c->fleet_key_len = 0;
     c->max_tracks = 32;
     c->priority_admit = 0;
+    c->rider_mode = 0;
+    c->ped_alert_dist_m = 40.0;
+    c->ped_near_m = 15.0;
+    c->ped_rearm_dist_m = 60.0;
+    c->ped_realert_s = 30.0;
     c->tx_ref_offset_db = -60.0;
 }
 
@@ -395,6 +400,26 @@ static void evaluate(hm_rx_track_t *tr, double t, evbuf_t *eb) {
     double speed = has_speed ? tr->p_speed_raw / 10.0 : 0.0;
     hm_rx_event_t *e;
 
+    if (tr->p_type == HM_PEDESTRIAN) {
+        /* rider mode, RSSI only (the packet has no position): alert once per approach */
+        int crossing = (tr->p_ped_flags & (HM_PED_CROSSING_NOW | HM_PED_AT_CROSSING)) != 0;
+        int closing = tr->packets >= 3 && -tr->rate >= g_cfg.min_approach_mps;
+        tr->has_geo_dist = 0;
+        if (crossing && tr->dist <= g_cfg.ped_alert_dist_m && (tr->dist <= g_cfg.ped_near_m || closing)) {
+            if (!tr->announced && t - tr->last_announce_t >= g_cfg.ped_realert_s) {
+                int low = (tr->p_ped_flags & HM_PED_LOW_VISION) != 0;
+                tr->announced = 1; tr->last_announce_t = t; tr->level = HM_LVL_WARN;
+                e = ev_new(eb, tr, t, "pedestrian_ahead", HM_LVL_WARN, "ahead", 0, 0);
+                if (e) {
+                    snprintf(e->text_en, HM_RX_TEXT_LEN, "%s", low ? "Pedestrian with low vision crossing ahead, slow down" : "Pedestrian crossing ahead, slow down");
+                    snprintf(e->text_ar, HM_RX_TEXT_LEN, "%s", low ? "شخص ضعيف البصر يعبر أمامك، خفّف السرعة" : "شخص يعبر أمامك، خفّف السرعة");
+                }
+            }
+        } else if (tr->dist > g_cfg.ped_rearm_dist_m) {
+            tr->announced = 0; tr->level = HM_LVL_IGNORE;
+        }
+        return;
+    }
     if (hm_is_infra(tr->p_type)) {
         tr->has_geo_dist = 0;
         if (tr->dist <= g_cfg.infra_announce_dist_m &&
@@ -466,7 +491,7 @@ static void fill_pkt(hm_rx_track_t *tr, const hm_packet_t *p, const uint8_t *pay
     size_t off;
     tr->p_type = p->type; tr->p_speed_raw = p->speed_raw; tr->p_heading_raw = p->heading_raw;
     tr->p_gps_valid = p->gps_valid; tr->p_has_position = p->has_position; tr->p_braking = p->braking;
-    tr->p_lat_e7 = p->lat_e7; tr->p_lon_e7 = p->lon_e7; tr->p_door = p->door;
+    tr->p_lat_e7 = p->lat_e7; tr->p_lon_e7 = p->lon_e7; tr->p_door = p->door; tr->p_ped_flags = p->ped_flags;
     off = HM_HEADER_LEN + (p->has_position ? HM_POS_LEN : 0);
     tr->p_route[0] = 0; tr->p_name[0] = 0;
     if (p->type == HM_BUS) ascii_field(payload + off, 6, tr->p_route);
@@ -501,7 +526,7 @@ static int evict_priority(double t, double rssi, int has_p1m, double p1m, const 
     fill_pkt(&tmp, p, payload);
     tmp.first_t = t; tmp.last_t = t; tmp.packets = 1; tmp.rate = 0.0;
     tmp.dist = rssi_to_distance_ref(rssi, has_p1m, p1m);
-    if (hm_is_infra(p->type)) { nk.level = HM_LVL_IGNORE; nk.appr = 0; nk.neg = -tmp.dist; }
+    if (hm_is_infra(p->type) || p->type == HM_PEDESTRIAN) { nk.level = HM_LVL_IGNORE; nk.appr = 0; nk.neg = -tmp.dist; }
     else {
         double warn, urgent; geo_t g = geometry(&tmp);
         hm_rx_warn_thresholds(&warn, &urgent);
@@ -528,7 +553,12 @@ int hm_rx_process_payload_tx(double t, double rssi, const uint8_t *payload, size
     evbuf_t eb;
 
     if (hm_decode(payload, len, &p) != HM_OK) { g_rejected++; return 0; }
-    if (g_cfg.has_fleet_key) {
+    if (p.type == HM_PEDESTRIAN) {
+        /* public key: an integrity check only (anyone may send this packet) */
+        if (!hm_verify(payload, len, HM_PEDESTRIAN_KEY, 32, py_epoch_of(t), 1)) { g_rejected++; return 0; }
+        if (!g_cfg.rider_mode) return 0;
+        verified = 1;
+    } else if (g_cfg.has_fleet_key) {
         verified = hm_verify(payload, len, g_cfg.fleet_key, g_cfg.fleet_key_len, py_epoch_of(t), 1);
         if (!verified && g_cfg.require_mac) { g_rejected++; return 0; }
     }

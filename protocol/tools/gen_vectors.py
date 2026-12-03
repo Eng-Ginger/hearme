@@ -40,6 +40,10 @@ valid = [
                                         name="Al Nuaimiya Primary")),   # truncated to 12
     ("motorcycle_max_speed", hp.Packet("motorcycle", "12345678", speed_raw=254, heading_raw=179,
                                        gps_valid=False, lat_e7=AJMAN_LAT, lon_e7=AJMAN_LON)),
+    # v1.3 two-way warning: anonymous pedestrian beacon (no position, no motion, flags 0)
+    ("pedestrian_crossing", hp.Packet("pedestrian", hp.rolling_id_for(b"ped-phone-1", EPOCH),
+                                      ped_flags=hp.PED_LOW_VISION | hp.PED_AT_CROSSING)),
+    ("pedestrian_button", hp.Packet("pedestrian", "a11ce000", ped_flags=hp.PED_LOW_VISION | hp.PED_CROSSING_NOW)),
 ]
 
 vectors = []
@@ -63,6 +67,13 @@ invalid = [
     ("bad_heading", base[:7] + bytes([200]) + base[8:], "decode"),
     ("bad_mac", bytes(bad_mac), "mac"),
     ("wrong_epoch_far", base, "mac_far_epoch"),
+]
+pb = bytes.fromhex(vectors[-1]["payload_hex"])     # pedestrian_button
+invalid += [
+    ("pedestrian_with_speed", pb[:6] + bytes([30]) + pb[7:], "decode"),
+    ("pedestrian_with_flags", pb[:5] + bytes([hp.FLAG_GPS_VALID]) + pb[6:], "decode"),
+    ("pedestrian_reserved_flags", pb[:8] + bytes([0x09]) + pb[9:], "decode"),
+    ("pedestrian_bad_length", pb + b"\x00", "decode"),
 ]
 for name, data, kind in invalid:
     vectors.append({"name": name, "valid": False, "failure": kind,
@@ -134,6 +145,12 @@ out = {
     "scan_response": scan_response,
     "tx_power": tx_power,
     "adaptive_interval": adaptive,
+    "pedestrian": {
+        "description": "v1.3 pedestrian beacons are MACed with the PUBLIC key SHA-256('HearMe public pedestrian key v1') "
+                       "(integrity only). payload_hex = pedestrian_crossing encoded with that key.",
+        "pedestrian_key_hex": hp.PEDESTRIAN_KEY.hex(), "epoch": EPOCH,
+        "payload_hex": hp.encode(valid[-2][1], hp.PEDESTRIAN_KEY, EPOCH).hex(),
+    },
 }
 path = os.path.join(HERE, "..", "test_vectors.json")
 with open(path, "w", encoding="utf-8") as f:

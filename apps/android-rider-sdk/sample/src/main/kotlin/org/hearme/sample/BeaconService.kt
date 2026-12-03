@@ -21,6 +21,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import org.hearme.rider.HearMeBeacon
+import org.hearme.rider.HearMeRiderScanner
 
 /**
  * Foreground service that keeps advertising real HearMe v1 packets with the screen off.
@@ -36,6 +37,8 @@ class BeaconService : Service() {
     }
 
     var beacon: HearMeBeacon? = null; private set
+    /** Two-way warning: "pedestrian ahead" alerts + busy-junction neighbour count (needs BLUETOOTH_SCAN). */
+    var riderScanner: HearMeRiderScanner? = null; private set
     var lastFix: Location? = null; private set
     var nameOk = false; private set
     var gpsOn = false; private set
@@ -43,7 +46,7 @@ class BeaconService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var wake: PowerManager.WakeLock? = null
     private val lm by lazy { getSystemService(LOCATION_SERVICE) as LocationManager }
-    private val listener = LocationListener { lastFix = it }
+    private val listener = LocationListener { lastFix = it; riderScanner?.riderSpeedMps = if (it.hasSpeed()) it.speed.toDouble() else null }
     private val tick = object : Runnable {
         override fun run() { beacon?.update(lastFix); handler.postDelayed(this, 1000L) }
     }
@@ -104,6 +107,8 @@ class BeaconService : Service() {
         val b = HearMeBeacon(this, type = "e_bike", includeName = nameOk)
         beacon = b
         b.start()
+        val scanOk = if (Build.VERSION.SDK_INT >= 31) granted(Manifest.permission.BLUETOOTH_SCAN) else hasLocation()
+        if (scanOk) riderScanner = HearMeRiderScanner(this, b).also { it.start() }
         if (hasLocation() && lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
             try {
                 lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, listener, Looper.getMainLooper())
@@ -116,6 +121,7 @@ class BeaconService : Service() {
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         try { lm.removeUpdates(listener) } catch (_: Exception) {}
+        riderScanner?.stop(); riderScanner = null
         beacon?.stop(); beacon = null
         restoreBtName()
         wake?.let { if (it.isHeld) it.release() }

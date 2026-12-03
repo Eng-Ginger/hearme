@@ -10,10 +10,10 @@ export const onHaptic = (fn: HapticListener) => { hapticSubs.add(fn); return () 
 
 const LABEL: Record<AlertEvent["kind"], string> = {
   vehicle_aware: "Vehicle nearby", vehicle_warn: "Approaching", vehicle_urgent: "Approaching fast",
-  bus_arriving: "Bus arriving", place: "Place",
+  bus_arriving: "Bus arriving", place: "Place", pedestrian_ahead: "Pedestrian ahead",
 };
 const EARCON: Record<AlertEvent["kind"], EarconKind> = {
-  vehicle_aware: "aware", vehicle_warn: "warn", vehicle_urgent: "urgent", bus_arriving: "bus", place: "place",
+  vehicle_aware: "aware", vehicle_warn: "warn", vehicle_urgent: "urgent", bus_arriving: "bus", place: "place", pedestrian_ahead: "warn",
 };
 
 export function installAlertRouting() {

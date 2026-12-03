@@ -178,7 +178,8 @@ Worst case (bus with GPS), bit offsets in the full AdvData:
 | 6 | `crossing` | infrastructure | infrastructure payload, 14 bytes |
 | 7 | `school_zone` | infrastructure | infrastructure payload, 14 bytes |
 | 8 | `motorcycle` | vehicle | none |
-| 9-15 | reserved | | decoders MUST reject in v1 |
+| 9 | `pedestrian` | pedestrian (v1.3, opt-in) | pedestrian flags, 1 byte (section 3.9) |
+| 10-15 | reserved | | decoders MUST reject |
 
 ### 3.3 Flags (byte 5)
 
@@ -254,6 +255,43 @@ When scanning, a receiver walks all AD structures and uses the first Manufacture
 Specific Data structure whose company ID matches (`parse_adv`).
 
 ---
+
+### 3.9 Pedestrian beacon (type 9, v1.3, opt-in "two-way warning")
+
+An anonymous "vulnerable pedestrian crossing" packet that a pedestrian's phone MAY send so that riders'
+apps can warn the rider. 13 bytes of manufacturer data (17-byte AdvData, well under 31):
+
+| Offset | Size | Field | Value |
+|---|---|---|---|
+| 0 | 1 | version / type | `0x19` |
+| 1 | 4 | rolling ID | as section 6 (new every 600 s, from a per-install secret that never leaves the phone) |
+| 5 | 1 | flags | MUST be `0x00` (no GPS, no position, no braking) |
+| 6 | 1 | speed | MUST be `0xFF` (unknown) |
+| 7 | 1 | heading | MUST be `0xFF` (unknown) |
+| 8 | 1 | pedestrian flags | bit 0 `LOW_VISION`, bit 1 `CROSSING_NOW` ("I'm crossing" pressed), bit 2 `AT_CROSSING` (a crossing beacon is near); bits 3-7 MUST be 0 |
+| 9 | 4 | MAC | HMAC as section 3.7 with the **public** key `PEDESTRIAN_KEY = SHA-256("HearMe public pedestrian key v1")` |
+
+Decoders MUST reject a pedestrian packet with a non-zero flags byte, a known speed or heading, a
+position block, reserved pedestrian bits set, or the wrong length. The MAC uses a public key, so it is
+an integrity check only: anyone can send this packet (see `docs/threats.md`, "two-way abuse").
+
+**When a phone sends it (normative).** Only if the user switched on "Let riders know I'm crossing"
+(default OFF), and only while (a) the phone hears a `crossing` beacon within about 12 m, or (b) within
+60 s of the user pressing "I'm crossing". Otherwise it sends nothing. Same 10 Hz interval as vehicles.
+
+**Rider side (informative, receiver-core `rider_mode`).** A rider's app alerts ("Pedestrian with low
+vision crossing ahead, slow down", voice + vibration) when a pedestrian packet with `CROSSING_NOW` or
+`AT_CROSSING` is estimated within `ped_alert_dist_m` (40 m) by RSSI and closing, or within `ped_near_m`
+(15 m). Hysteresis: the same rolling ID alerts again only after its estimate went beyond
+`ped_rearm_dist_m` (60 m) and at least `ped_realert_s` (30 s) later. A pedestrian's own receiver
+(`rider_mode` off) ignores pedestrian packets. "Ahead" is not measured: the packet has no position.
+
+**Privacy note.** The packet holds no name, no account, no device address that lasts beyond 10 minutes,
+no location and no motion. It is sent only at a crossing and only if the user opted in. What it does
+reveal to anyone listening nearby: "a person who chose to identify as low-vision is near here now", and
+for up to 10 minutes the same rolling ID can be linked. A tracker that listens at many crossings could
+see that *some* low-vision HearMe user crosses there, but cannot tell who without other data. Users are
+told this in plain words before they switch it on; the `LOW_VISION` bit can be left at 0.
 
 ## 4. Field semantics for senders
 

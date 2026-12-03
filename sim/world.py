@@ -45,6 +45,8 @@ class Vehicle:
     # infrastructure
     name: str = ""
     short_code: int = 0
+    # two-way warning: pedestrian beacon flags (low vision + at crossing)
+    ped_flags: int = 0x05
 
     def state(self, t: float):
         """(x, y, speed) at time t (relative to scenario start)."""
@@ -111,6 +113,8 @@ class Beacon:
         v = self.v
         epoch = hp.epoch_of(T0 + t)
         rid = hp.rolling_id_for(v.secret, epoch)
+        if v.vtype == "pedestrian":
+            return hp.Packet("pedestrian", rid, ped_flags=v.ped_flags)
         if v.infra:
             return hp.Packet(v.vtype, rid, speed_raw=0, heading_raw=hp.heading_to_raw(v.heading_deg),
                              short_code=v.short_code, name=v.name)

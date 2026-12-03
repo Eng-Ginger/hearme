@@ -25,6 +25,8 @@ export interface VehicleSpec {
   seedSalt?: number;
   /** beacon is the rider's phone (rider app), not a +10 dBm module */
   phoneBeacon?: boolean;
+  /** two-way warning: the rider app also listens for pedestrian beacons and the rider slows when warned */
+  riderApp?: boolean;
 }
 
 export interface InfraSpec { type: "bus_stop" | "crossing" | "school_zone"; x: number; z: number; name: string; shortCode: number }
@@ -38,6 +40,8 @@ export interface Scenario {
   period: number;          // vehicles repeat every period seconds (free play)
   ambientDb: number;       // background level for the audibility model
   vehicles: VehicleSpec[];
+  /** turn on "Let riders know I'm crossing" when this scenario loads (off by default everywhere else) */
+  twoWay?: boolean;
 }
 
 export const INFRA: InfraSpec[] = [
@@ -106,6 +110,15 @@ export const SCENARIOS: Scenario[] = [
       { key: "moto1", type: "motorcycle", beacon: false, dir: -1, speed: 11, spawn: 8 },
       { key: "rider2", type: "e_bike", beacon: true, phoneBeacon: true, dir: -1, speed: 7.6, spawn: 13, z: -2.5, color: "#00a86b" },
       { key: "rider3", type: "e_scooter", beacon: true, phoneBeacon: true, dir: 1, speed: 6.2, spawn: 21, z: 2.4 },
+    ],
+  },
+  {
+    id: "twoway", name: "Two-way warning", night: false, period: 26, ambientDb: 62, twoWay: true,
+    blurb: "Opt-in: the pedestrian's phone tells riders \"I'm crossing\" (anonymous, only at a crossing). The rider's app warns them and the bike slows to 10 km/h. Rider reaction is an assumption.",
+    ped: { x: CROSSING_X, z: KERB_Z, yaw: 0 },
+    vehicles: [
+      { key: "rider1", type: "e_bike", beacon: true, phoneBeacon: true, riderApp: true, dir: 1, speed: 7.2, spawn: 1, z: 2.5, color: "#ff5a1f" },
+      { key: "rider2", type: "e_scooter", beacon: true, phoneBeacon: true, riderApp: true, dir: -1, speed: 6.8, spawn: 14, z: -2.4, color: "#00a86b" },
     ],
   },
 ];

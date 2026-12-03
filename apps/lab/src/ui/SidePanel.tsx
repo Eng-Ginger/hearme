@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { engine, type PassRecord, type VehicleInst } from "../sim/engine";
 import { store, useUI } from "../state/store";
 import type { CarryMode } from "../config/radio";
+import { TwoWayToggle } from "./TwoWay";
 
 const TYPE_LABEL: Record<string, string> = { e_bike: "E-bike", e_scooter: "E-scooter", motorcycle: "Motorbike (petrol)", car: "Car (petrol)", bus: "Bus 12", tuk_tuk: "E-tuk-tuk" };
 const LEVEL_CLASS = ["lv0", "lv1", "lv2", "lv3"];
@@ -88,6 +89,7 @@ export function SidePanel() {
         </div>
         <span className="muted">warn at {(engine.receiver ? engine.receiver.warnThresholds()[0] : Math.max(6, 7 / WALK[walker] + 2)).toFixed(1)} s</span>
       </div>
+      <TwoWayToggle />
       <h3>Vehicles in range</h3>
       <table className="vt">
         <thead><tr><th>Vehicle</th><th>Pkts</th><th>RSSI</th><th>Est.</th><th>True</th><th>State</th></tr></thead>

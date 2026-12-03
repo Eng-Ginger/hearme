@@ -24,6 +24,7 @@ int main(void) {
             if (v->has_pos) CHECK(p.lat_e7 == v->lat_e7 && p.lon_e7 == v->lon_e7, "position");
             if (p.type == HM_BUS) CHECK(strcmp(p.route, v->route) == 0 && p.door == v->door && p.ramp == v->ramp, "bus payload");
             if (hm_is_infra(p.type)) CHECK(p.short_code == v->short_code && strcmp(p.name, v->name_f) == 0, "infra payload");
+            if (p.type == HM_PEDESTRIAN) CHECK(p.ped_flags == v->ped_flags, "pedestrian flags");
             CHECK(hm_verify(v->payload, (size_t)v->len, HM_TEST_FLEET_KEY, 32, v->epoch, 1), "mac verify");
             n = hm_encode(&p, HM_TEST_FLEET_KEY, 32, v->epoch, out, sizeof out);
             CHECK(n == v->len && memcmp(out, v->payload, (size_t)n) == 0, "re-encode bytes");
@@ -68,6 +69,11 @@ int main(void) {
             int got = hm_tx_power_from_ad(c->data, (size_t)c->len, &tx);
             if (got != c->has_tx || (got && tx != c->tx)) { printf("  FAIL tx case %s\n", c->name); failures++; }
         }
+    }
+    {   /* pedestrian beacon MAC with the public pedestrian key */
+        hm_packet_t pp;
+        if (hm_decode(HM_PED_PAYLOAD, sizeof HM_PED_PAYLOAD, &pp) != HM_OK || pp.type != HM_PEDESTRIAN ||
+            !hm_verify(HM_PED_PAYLOAD, sizeof HM_PED_PAYLOAD, HM_PEDESTRIAN_KEY, 32, HM_PED_EPOCH, 1)) { printf("  FAIL pedestrian key payload\n"); failures++; }
     }
     {   /* adaptive advertising interval */
         int i;

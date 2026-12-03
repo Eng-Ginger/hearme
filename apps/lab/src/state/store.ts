@@ -35,6 +35,9 @@ export interface UIState {
   tourStep: number;
   tourCaption: string;
   tourCard: "none" | "results" | "end";
+  twoWay: boolean;          // "Let riders know I'm crossing" (opt-in, off by default)
+  pedSending: boolean;      // pedestrian beacon on air now
+  riderAlert: { uid: number; text: string; at: number } | null;
 }
 
 // Narrow windows (< 1400 px) start with the live panel and phone mockup collapsed so the street fills the view.
@@ -46,6 +49,7 @@ let state: UIState = {
   director: false, caption: "", spoken: "", spokenAt: 0, titleCard: "none", edgeFlash: null, paused: false, hint: "",
   loadPct: 0, loadActive: true,
   tour: false, tourMode: "3d", tourStep: -1, tourCaption: "", tourCard: "none",
+  twoWay: false, pedSending: false, riderAlert: null,
 };
 const subs = new Set<() => void>();
 

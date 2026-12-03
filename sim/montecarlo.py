@@ -34,7 +34,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "protocol", "python"))
 
 import hearme_protocol as hp  # noqa: E402
-from mc_params import BEHAVIOUR, RUN, SCENE, SEED, TRAFFIC_MC  # noqa: E402
+from mc_params import BEHAVIOUR, RUN, SCENE, SEED, TRAFFIC_MC, TWO_WAY  # noqa: E402
 from params import AUDIO, GPS, PEDESTRIAN, RADIO, TRAFFIC  # noqa: E402
 from receiver import URGENT, WARN, Config, Receiver  # noqa: E402
 from world import T0, Beacon, Channel, GpsError, Vehicle, rel_angle, to_latlon  # noqa: E402
@@ -130,6 +130,22 @@ def simulate(cond: str, idx: int, base_seed: int, ov: dict) -> dict:
     def xs(t):
         return np.where(moving, vx * (t - np.nan_to_num(ta)), x0)
 
+    # two-way warning (ov["two_way"] = "slow" | "slow_yield"): main-road riders are stepped with their own
+    # speed state so they can slow down after a "pedestrian ahead" alert (assumptions in mc_params.TWO_WAY)
+    tw = ov.get("two_way")
+    if tw:
+        rtw = np.random.default_rng(np.random.SeedSequence([base_seed, idx, 77]))
+        xcur = xs(t_s)
+        spd = np.abs(vx)
+        sgn = np.sign(vx)
+        alert_t = np.full(n, np.nan)
+        heard = rtw.random(n) < TWO_WAY["detect_p"]
+        tw_state = {"t": t_s, "xa": xcur, "xn": xcur, "spd": spd}
+
+        def x_at(i, tq):
+            f = (tq - tw_state["t"]) / dt
+            return tw_state["xa"][i] + (tw_state["xn"][i] - tw_state["xa"][i]) * min(1.0, max(0.0, f))
+
     # critical vehicle: first main-road vehicle reaching x = 0 after kerb arrival
     after = main_idx[ta[main_idx] >= t_k]
     crit = int(after[np.argmin(ta[after])])
@@ -154,6 +170,8 @@ def simulate(cond: str, idx: int, base_seed: int, ov: dict) -> dict:
                 hd = 90.0 if v["vx"] > 0 else 270.0
                 vv = Vehicle(v["type"], (v["vx"] * (t_veh0 - v["ta"]), v["y"]), hd, abs(v["vx"]),
                              t_start=t_veh0, secret=b"v%d" % i)
+            if tw and v["kind"] == MAIN:
+                vv.state = (lambda tq, i=i, yy=v["y"]: (x_at(i, tq), yy, float(tw_state["spd"][i])))
             b = Beacon(vv, rn, gps=use_gps)
             b.next_adv = t_s + rn.uniform(0, RADIO["adv_interval_s"])
             beacons.append(b)
@@ -191,10 +209,34 @@ def simulate(cond: str, idx: int, base_seed: int, ov: dict) -> dict:
     t_end_cap = 590.0                     # stay inside one rolling-ID epoch
     rw = SCENE["road_half_width_m"]
     t = t_s
+    if tw:
+        t_crit = math.inf
     while True:
         tn = t + dt
         new_alert = False
-        x_a = xs(t)
+        if tw:
+            # rider side: alert, reaction, braking, optional yielding; then step positions to tn
+            # give way: the pedestrian is waiting at the kerb or on the road (not yet across)
+            on_road = state in ("wait", "cross", "retreat")
+            appr = (xcur * sgn < 0) & (kind == MAIN)
+            dist = np.hypot(xcur, vy_ - y)
+            new = appr & np.isnan(alert_t) & heard & (dist <= TWO_WAY["alert_dist_m"]) & (state != "pre")
+            alert_t[new] = t
+            braking = ~np.isnan(alert_t) & (t >= alert_t + TWO_WAY["react_s"])
+            spd = np.where(braking & (spd > TWO_WAY["slow_mps"]),
+                           np.maximum(TWO_WAY["slow_mps"], spd - TWO_WAY["decel_mps2"] * dt), spd)
+            if tw == "slow_yield":
+                gap = np.abs(xcur) - TWO_WAY["stop_line_m"]
+                hold = braking & appr & (gap >= 0) & on_road & (gap - spd * dt <= 0)
+                xn = np.where(hold, -sgn * TWO_WAY["stop_line_m"], xcur + sgn * spd * dt)
+                spd = np.where(hold, 0.0, np.where(braking & (spd == 0.0), TWO_WAY["slow_mps"], spd))
+            else:
+                xn = xcur + sgn * spd * dt
+            xn = np.where(kind == MAIN, xn, xs(tn))
+            tw_state.update(t=t, xa=xcur, xn=xn, spd=spd)
+            if math.isinf(t_crit) and xcur[crit] * xn[crit] <= 0 and xcur[crit] != xn[crit]:
+                t_crit = t + dt * abs(xcur[crit]) / abs(xn[crit] - xcur[crit])
+        x_a = xs(t) if not tw else xcur
         # ---------------- sensing over (t, tn]
         if hearme:
             if phone_err is not None:
@@ -216,7 +258,10 @@ def simulate(cond: str, idx: int, base_seed: int, ov: dict) -> dict:
                     b.next_adv += k * RADIO["adv_interval_s"]
             pk.sort()
             for tp, i in pk:
-                px = vx[i] * (tp - ta[i]) if moving[i] else x0[i]
+                if tw:
+                    px = x_at(i, tp)
+                else:
+                    px = vx[i] * (tp - ta[i]) if moving[i] else x0[i]
                 d = math.hypot(px, vy_[i] - y)
                 r = chan.rssi(i, tp, d, rel_angle((0.0, y), 0.0, px, vy_[i]))
                 if r is None:
@@ -260,17 +305,21 @@ def simulate(cond: str, idx: int, base_seed: int, ov: dict) -> dict:
             threat = bool(appr.any())
             crit_on = bool(appr[crit])
 
-        if tn <= t_crit:
+        t_crit_now = t_crit
+        if tw and math.isinf(t_crit):
+            s_c = max(float(tw_state["spd"][crit]), 0.1)
+            t_crit_now = tn + abs(float(tw_state["xn"][crit])) / s_c     # expected arrival at the current speed
+        if tn <= t_crit_now:
             if crit_on:
                 if math.isnan(crit_on_since):
                     crit_on_since = tn
             else:
                 crit_on_since = math.nan
-            sustained = 0.0 if math.isnan(crit_on_since) else t_crit - crit_on_since
+            sustained = 0.0 if math.isnan(crit_on_since) else t_crit_now - crit_on_since
         elif exposed_at_crit is None:
             exposed_at_crit = state != "done"
         # ---------------- exposure / conflicts over (t, tn] (pedestrian position y during it)
-        x_b = xs(tn)
+        x_b = xs(tn) if not tw else tw_state["xn"]
         if tn > t_k:
             dy = vy_[main_idx] - y
             xa, xb = x_a[main_idx], x_b[main_idx]
@@ -320,6 +369,8 @@ def simulate(cond: str, idx: int, base_seed: int, ov: dict) -> dict:
                 d2 = rp.uniform(*PEDESTRIAN["start_delay_s"]) if BEHAVIOUR["restart_delay_after_retreat"] else 0.0
                 go_after = tn + d2
         t = tn
+        if tw:
+            xcur = tw_state["xn"]
         if (state == "done" and t >= t_crit + 0.5) or t >= t_end_cap:
             break
 

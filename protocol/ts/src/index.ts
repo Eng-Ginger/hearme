@@ -13,11 +13,14 @@ export const SPEED_UNKNOWN = 0xff;
 export const HEADING_UNKNOWN = 0xff;
 
 export const TYPES = [
-  "e_bike", "e_scooter", "tuk_tuk", "car", "bus", "bus_stop", "crossing", "school_zone", "motorcycle",
+  "e_bike", "e_scooter", "tuk_tuk", "car", "bus", "bus_stop", "crossing", "school_zone", "motorcycle", "pedestrian",
 ] as const;
 export type BeaconType = (typeof TYPES)[number];
 export const INFRA_TYPES: ReadonlySet<BeaconType> = new Set(["bus_stop", "crossing", "school_zone"]);
 export const DOORS = ["front", "middle", "rear", "unknown"] as const;
+/** Two-way warning (v1.3): pedestrian flags, and the PUBLIC MAC key SHA-256("HearMe public pedestrian key v1"). */
+export const PED_LOW_VISION = 0x01, PED_CROSSING_NOW = 0x02, PED_AT_CROSSING = 0x04;
+export const PEDESTRIAN_KEY = new Uint8Array([0xba,0x4f,0x6b,0x70,0x2d,0x5b,0x0c,0x7b,0x7c,0xfb,0xca,0x3d,0xab,0x3a,0x2a,0x78,0x1f,0x1e,0xec,0x41,0xd9,0x1b,0x28,0xf9,0x8c,0x5b,0x8c,0x87,0x1a,0x90,0x73,0xff]);
 export type Door = (typeof DOORS)[number];
 
 export const FLAG_BRAKING = 0x01;
@@ -40,6 +43,7 @@ export interface Packet {
   ramp?: boolean;
   short_code?: number;
   name?: string;
+  ped_flags?: number;
   mac?: string;
 }
 
@@ -96,6 +100,9 @@ export function encode(p: Packet, key: Uint8Array, epoch: number): Uint8Array {
   const tcode = TYPES.indexOf(p.type);
   if (tcode < 0) throw new Error("unknown type " + p.type);
   const infra = INFRA_TYPES.has(p.type);
+  if (p.type === "pedestrian" && (hasPosition(p) || p.braking || p.gps_valid || p.reversing ||
+      p.speed_raw !== SPEED_UNKNOWN || p.heading_raw !== HEADING_UNKNOWN))
+    throw new Error("pedestrian packets carry no position, motion or flags");
   const hasPos = hasPosition(p) && !infra;
   const flags = (p.braking ? FLAG_BRAKING : 0) | (p.gps_valid ? FLAG_GPS_VALID : 0) |
     (hasPos ? FLAG_HAS_POSITION : 0) | (p.reversing ? FLAG_REVERSING : 0);
@@ -113,6 +120,8 @@ export function encode(p: Packet, key: Uint8Array, epoch: number): Uint8Array {
   } else if (infra) {
     const sc = p.short_code ?? 0;
     parts.push(new Uint8Array([sc & 0xff, (sc >> 8) & 0xff]), fixedAscii(p.name ?? "", 12));
+  } else if (p.type === "pedestrian") {
+    parts.push(new Uint8Array([(p.ped_flags ?? 0) & 0x07]));
   }
   const body = concat(...parts);
   const out = concat(body, computeMac(key, epoch, body));
@@ -142,8 +151,10 @@ export function decode(data: Uint8Array): Packet {
   const hasPos = (flags & FLAG_HAS_POSITION) !== 0;
   const infra = INFRA_TYPES.has(type);
   if (infra && hasPos) throw new DecodeError("infrastructure packet with position");
+  if (type === "pedestrian" && (flags !== 0 || data[6] !== SPEED_UNKNOWN || data[7] !== HEADING_UNKNOWN))
+    throw new DecodeError("pedestrian packet with position or motion");
   let expected = HEADER_LEN + (hasPos ? POS_LEN : 0) + MAC_LEN;
-  if (type === "bus") expected += 7; else if (infra) expected += 14;
+  if (type === "bus") expected += 7; else if (infra) expected += 14; else if (type === "pedestrian") expected += 1;
   if (data.length !== expected) throw new DecodeError("bad length");
   const p: Packet = {
     type, rolling_id: bytesToHex(data.slice(1, 5)), speed_raw: data[6], heading_raw: data[7],
@@ -159,6 +170,9 @@ export function decode(data: Uint8Array): Packet {
     const db = data[off + 6]; p.door = DOORS[db & 3]; p.ramp = (db & 4) !== 0; off += 7;
   } else if (infra) {
     p.short_code = dv.getUint16(off, true); p.name = readAscii(data.slice(off + 2, off + 14)); off += 14;
+  } else if (type === "pedestrian") {
+    if (data[off] & 0xf8) throw new DecodeError("reserved pedestrian flags");
+    p.ped_flags = data[off]; off += 1;
   }
   p.mac = bytesToHex(data.slice(off, off + 4));
   return p;
@@ -245,6 +259,7 @@ export function fields(p: Packet): Record<string, unknown> {
   };
   if (p.type === "bus") Object.assign(d, { route: p.route, door: p.door, ramp: p.ramp });
   if (INFRA_TYPES.has(p.type)) Object.assign(d, { short_code: p.short_code, name: p.name });
+  if (p.type === "pedestrian") Object.assign(d, { ped_flags: p.ped_flags ?? 0 });
   return d;
 }
 

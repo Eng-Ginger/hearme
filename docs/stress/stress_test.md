@@ -60,7 +60,7 @@ beacon on, 70 % riding on the junction's other streets 25–40 m away).
    `clamp(round(neighbours × 0.64 ms), 100, 250)` ms (10 Hz down to 4 Hz). This keeps the load per channel near
    0.5 packets per airtime, the best point for random access. Below 157 neighbours nothing changes.
    Implemented in the firmware (`firmware/src/vehicle_beacon/main.cpp`, passive scan 30 ms every 300 ms,
-   `HEARME_ADAPTIVE_RATE=1`), the Android rider SDK (`HearMeBeacon.setNeighbourCount`, fed with the number of HearMe beacons the phone hears)
+   `HEARME_ADAPTIVE_RATE=1`), the Android rider SDK (`HearMeBeacon.setNeighbourCount`, fed by `HearMeRiderScanner` with the number of HearMe vehicle beacons heard in the last 3 s)
    and the codecs (`hm_adaptive_interval_ms`, `HearMeCodec.adaptiveIntervalMs`, `hearme_protocol.adaptive_interval_ms`),
    with shared test vectors (`protocol/test_vectors.json` → `adaptive_interval`). The simulation assumes every
    beacon hears all N−1 others.

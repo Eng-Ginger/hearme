@@ -1,0 +1,99 @@
+{
+ "default_radio": {
+  "off": {
+   "n": 2000,
+   "conflicts": 0,
+   "conflicts_per_1000": 0.0,
+   "conflicts_per_1000_ci": [
+    1.0842021724855044e-16,
+    1.917047311437806
+   ],
+   "share_ge3": 0.9955,
+   "wait_mean_s": 7.884400000000005,
+   "false_alarms_per_attempt": 0.036
+  },
+  "slow": {
+   "n": 2000,
+   "conflicts": 38,
+   "conflicts_per_1000": 19.0,
+   "conflicts_per_1000_ci": [
+    13.873784884096724,
+    25.970414629506447
+   ],
+   "share_ge3": 0.9975,
+   "wait_mean_s": 12.132700000000034,
+   "false_alarms_per_attempt": 0.036
+  },
+  "slow_yield": {
+   "n": 2000,
+   "conflicts": 0,
+   "conflicts_per_1000": 0.0,
+   "conflicts_per_1000_ci": [
+    1.0842021724855044e-16,
+    1.917047311437806
+   ],
+   "share_ge3": 0.9985,
+   "wait_mean_s": 11.034600000000026,
+   "false_alarms_per_attempt": 0.034
+  }
+ },
+ "phone_calibrated_radio": {
+  "off": {
+   "n": 2000,
+   "conflicts": 23,
+   "conflicts_per_1000": 11.5,
+   "conflicts_per_1000_ci": [
+    7.675227262023816,
+    17.19772796125092
+   ],
+   "share_ge3": 0.9805,
+   "wait_mean_s": 6.814850000000001,
+   "false_alarms_per_attempt": 0.02
+  },
+  "slow": {
+   "n": 2000,
+   "conflicts": 31,
+   "conflicts_per_1000": 15.5,
+   "conflicts_per_1000_ci": [
+    10.940972903886667,
+    21.91664594089657
+   ],
+   "share_ge3": 0.9945,
+   "wait_mean_s": 10.526700000000025,
+   "false_alarms_per_attempt": 0.0235
+  },
+  "slow_yield": {
+   "n": 2000,
+   "conflicts": 3,
+   "conflicts_per_1000": 1.5,
+   "conflicts_per_1000_ci": [
+    0.5102635796742397,
+    4.401032589829253
+   ],
+   "share_ge3": 0.9945,
+   "wait_mean_s": 9.567150000000018,
+   "false_alarms_per_attempt": 0.0225
+  }
+ },
+ "meta": {
+  "label": "SIMULATED. Rider reaction model = ASSUMPTIONS (mc_params.TWO_WAY)",
+  "generated_by": "sim/two_way.py",
+  "n": 2000,
+  "condition": "HearMe with GPS, receiver v1.1",
+  "two_way": {
+   "alert_dist_m": 40.0,
+   "detect_p": 0.9,
+   "react_s": 1.0,
+   "decel_mps2": 1.5,
+   "slow_mps": 2.7777777777777777,
+   "stop_line_m": 2.5
+  },
+  "calibrated_radio": {
+   "tx_power_1m_dbm": -68.9,
+   "path_loss_n": 1.37,
+   "shadowing_sigma_db": 4.2,
+   "fast_fading_sigma_db": 0.0
+  },
+  "runtime_s": 63.0
+ }
+}

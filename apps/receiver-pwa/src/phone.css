@@ -42,3 +42,9 @@
 .hm-phone.embedded .hm-alert-text { font-size: 21px; }
 .hm-phone.embedded .hm-alert { min-height: 104px; }
 .hm-phone.embedded .hm-history li { font-size: 14px; padding: 5px 0; }
+.hm-twoway { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border: 2px solid #444; border-radius: 16px; padding: 8px 10px; }
+.hm-cross { font: inherit; font-size: 17px; font-weight: 800; color: #000; background: var(--accent); border: 0; border-radius: 12px; padding: 8px 14px; cursor: pointer; }
+.hm-cross:disabled { opacity: .45; cursor: default; }
+.hm-cross:focus-visible, .hm-toggle input:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+.hm-twstat { flex-basis: 100%; font-size: 14px; opacity: .85; }
+.hm-twstat.on { color: #7dff9a; opacity: 1; }

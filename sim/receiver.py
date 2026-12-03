@@ -66,6 +66,12 @@ class Config:
     # and rank tracks by (level, approaching, -time to reach | -distance), so an approaching rider far
     # away replaces a near parked one. False = v1.1 rule (level, -distance, -closing rate).
     priority_admit: bool = False
+    # Two-way warning (v1.3): a RIDER's receiver. Pedestrian beacons are ignored unless rider_mode.
+    rider_mode: bool = False
+    ped_alert_dist_m: float = 40.0  # alert when a crossing pedestrian is estimated within this distance
+    ped_near_m: float = 15.0        # ... and closing, or simply nearer than this
+    ped_rearm_dist_m: float = 60.0  # hysteresis: the same pedestrian alerts again only after going beyond this
+    ped_realert_s: float = 30.0     # ... and at least this long after the last alert
 
 
 # Named radio profiles (apply on top of the defaults). "phone": a rider's phone as the beacon,
@@ -144,6 +150,10 @@ DOOR_EN = {"front": "front", "middle": "middle", "rear": "rear", "unknown": ""}
 DOOR_AR = {"front": "الأمامي", "middle": "الأوسط", "rear": "الخلفي", "unknown": ""}
 BUS_SIDE_EN = {"left": "on your left", "right": "on your right", "ahead": "ahead", "behind": "behind you",
                "unknown": ""}
+PED_EN = "Pedestrian with low vision crossing ahead, slow down"
+PED_AR = "شخص ضعيف البصر يعبر أمامك، خفّف السرعة"
+PED_EN_PLAIN = "Pedestrian crossing ahead, slow down"
+PED_AR_PLAIN = "شخص يعبر أمامك، خفّف السرعة"
 PLACE_EN = {"bus_stop": "Bus stop", "crossing": "Crossing", "school_zone": "School zone"}
 PLACE_AR = {"bus_stop": "موقف حافلات", "crossing": "معبر مشاة", "school_zone": "منطقة مدرسية"}
 
@@ -246,6 +256,12 @@ class Receiver:
             self.packets_rejected += 1
             return []
         verified = False
+        if p.type == "pedestrian":
+            # public key: an integrity check only (anyone may send this packet)
+            if not hp.verify(payload, hp.PEDESTRIAN_KEY, hp.epoch_of(t)):
+                self.packets_rejected += 1
+                return []
+            return self.process_packet(t, rssi, p, True, tx_power)
         if self.cfg.fleet_key is not None:
             verified = hp.verify(payload, self.cfg.fleet_key, hp.epoch_of(t))
             if not verified and self.cfg.require_mac:
@@ -256,6 +272,8 @@ class Receiver:
     def process_packet(self, t: float, rssi: float, p: hp.Packet, verified: bool = False,
                        tx_power: Optional[int] = None) -> List[dict]:
         cfg = self.cfg
+        if p.type == "pedestrian" and not cfg.rider_mode:
+            return []
         p1m = None if tx_power is None else tx_power + cfg.tx_ref_offset_db
         key = p.rolling_id + ":" + p.type
         tr = self.tracks.get(key)
@@ -330,7 +348,7 @@ class Receiver:
         """priority_admit: the key a new track would have after evaluating its first packet."""
         tmp = Track(id=p.rolling_id, type=p.type, first_t=t, last_t=t, packets=1, pkt=p, p1m=p1m)
         tmp.dist = rssi_to_distance(rssi, self.cfg, p1m)
-        if p.type in hp.INFRA_TYPES:
+        if p.type in hp.INFRA_TYPES or p.type == "pedestrian":
             return (IGNORE, 0, -tmp.dist)
         dist, ttr, _side, approaching, moving, _closing = self._geometry(tmp)
         warn, urgent = self.warn_thresholds()
@@ -404,6 +422,23 @@ class Receiver:
     def _evaluate(self, tr: Track, t: float) -> List[dict]:
         cfg, p = self.cfg, tr.pkt
         events: List[dict] = []
+        if p.type == "pedestrian":
+            # rider mode, RSSI only (the packet has no position): alert once per approach
+            tr.geo_dist = None
+            crossing = (p.ped_flags & (hp.PED_CROSSING_NOW | hp.PED_AT_CROSSING)) != 0
+            closing = tr.packets >= 3 and -tr.rate >= cfg.min_approach_mps
+            if crossing and tr.dist <= cfg.ped_alert_dist_m and (tr.dist <= cfg.ped_near_m or closing):
+                if not tr.announced and t - tr.last_announce_t >= cfg.ped_realert_s:
+                    tr.announced = True
+                    tr.last_announce_t = t
+                    tr.level = WARN
+                    low = (p.ped_flags & hp.PED_LOW_VISION) != 0
+                    events.append(self._event(tr, t, "pedestrian_ahead", WARN, "ahead", None,
+                                              PED_EN if low else PED_EN_PLAIN, PED_AR if low else PED_AR_PLAIN))
+            elif tr.dist > cfg.ped_rearm_dist_m:
+                tr.announced = False
+                tr.level = IGNORE
+            return events
         if p.type in hp.INFRA_TYPES:
             tr.geo_dist = None
             if tr.dist <= cfg.infra_announce_dist_m and (
