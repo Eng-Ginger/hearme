@@ -127,13 +127,15 @@ Monte Carlo of a blind pedestrian at an unsignalised two-lane zebra crossing wit
 seed and N. Full tables: [`docs/results/results.md`](docs/results/results.md),
 [`docs/results/comparison_v1_v2.md`](docs/results/comparison_v1_v2.md).
 
-| Condition | Warned ≥ 3 s | Continuous ≥ 3 s | Conflicts per 1,000 (95% CI) | False alarms / attempt | Mean wait |
-|---|---|---|---|---|---|
-| No warning (tyre noise only) | 0.0% | 0.0% | 193.0 (176.3–210.9) | 0.000 | 2.5 s |
-| AVAS-style speaker | 0.0% | 0.0% | 193.0 (176.3–210.9) | 0.000 | 2.5 s |
-| HearMe with GPS, receiver v1 | 94.0% | 79.0% | 22.0 (16.4–29.4) | 0.004 | 4.9 s |
-| **HearMe with GPS, receiver v1.1** | **99.6%** | **98.9%** | **0.0 (0.0–1.9)** | **0.036** | **7.9 s** |
-| HearMe RSSI-only, receiver v1.1 | 99.9% | 93.5% | 86.0 (74.5–99.1) | 16.311 | 50.1 s |
+| Condition | Warned ≥ 3 s | Continuous ≥ 3 s | Conflicts per 1,000 (95% CI) | False alarms / attempt | Mean wait | Phone-calibrated: warned ≥ 3 s | Phone-calibrated: conflicts per 1,000 |
+|---|---|---|---|---|---|---|---|
+| No warning (tyre noise only) | 0.0% | 0.0% | 193.0 (176.3–210.9) | 0.000 | 2.5 s | 0.0% | 193.0 |
+| AVAS-style speaker | 0.0% | 0.0% | 193.0 (176.3–210.9) | 0.000 | 2.5 s | 0.0% | 193.0 |
+| HearMe with GPS, receiver v1 | 94.0% | 79.0% | 22.0 (16.4–29.4) | 0.004 | 4.9 s | — | — |
+| **HearMe with GPS, receiver v1.1** | **99.6%** | **98.9%** | **0.0 (0.0–1.9)** | **0.036** | **7.9 s** | **98.1%** | **11.5** |
+| HearMe RSSI-only, receiver v1.1 | 99.9% | 93.5% | 86.0 (74.5–99.1) | 16.311 | 50.1 s | 91.9% | 110.0 |
+
+Calibrated with our real two-phone field test (4.2 dB scatter).
 
 - With GPS, v1.1 had no conflicts in 2,000 simulated crossings (v1: 44) and far-lane riders now get a
   continuous warning in 98.1% of cases (v1: 67.4%), at the cost of 3 s more waiting at the kerb.
