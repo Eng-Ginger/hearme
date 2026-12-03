@@ -1,0 +1,73 @@
+{
+ "wrist_150mAh_continuous_h": 1.52,
+ "wrist_200mAh_continuous_h": 2.02,
+ "wrist_150mAh_60pct_h": 2.52,
+ "wrist_200mAh_60pct_h": 3.37,
+ "wrist_walking_day_mAh": 142.0,
+ "wrist_150mAh_walking_days": 0.9,
+ "wrist_200mAh_walking_days": 1.2,
+ "wrist_off_deep_sleep_days_200mAh": 129.0,
+ "beacon_ride_mA_3v3": [
+  59.4,
+  91.4
+ ],
+ "beacon_ride_W": [
+  0.231,
+  0.355
+ ],
+ "ebike_pack_pct_per_riding_hour": [
+  0.037,
+  0.057
+ ],
+ "parked_prototype_W": [
+  0.116,
+  0.213
+ ],
+ "parked_prototype_moto_12V_7Ah_days_to_empty": [
+  16.0,
+  30.0
+ ],
+ "parked_prototype_ebike_pct_per_day": [
+  0.45,
+  0.82
+ ],
+ "parked_target_mW": [
+  0.499,
+  4.819
+ ],
+ "parked_target_ebike_years_to_empty": [
+  15.0,
+  143.0
+ ],
+ "inputs": {
+  "DS": {
+   "rx_mA": 84.0,
+   "modem_idle_160_mA": 21.0,
+   "modem_run_160_mA": 28.0,
+   "light_sleep_mA": 0.13,
+   "deep_sleep_mA": 0.005
+  },
+  "EST": {
+   "tx_burst_mA": 100.0,
+   "tx_duty": 0.05,
+   "gps_mA": [
+    25.0,
+    50.0
+   ],
+   "buck_eff": 0.85,
+   "buck_iq_uA_48v": [
+    10.0,
+    100.0
+   ],
+   "usable": 0.85,
+   "motor_mAh_day": 1.8,
+   "ldo_mA": 0.05
+  },
+  "FW": {
+   "wrist_scan_duty": 1.0,
+   "beacon_nb_scan_duty": 0.1,
+   "park_awake_s": 1.5,
+   "park_sleep_s": 5.0
+  }
+ }
+}

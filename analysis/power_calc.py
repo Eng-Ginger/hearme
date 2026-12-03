@@ -1,0 +1,56 @@
+"""Battery-life arithmetic for docs/sustainability.md. Every input is tagged DS (ESP32-C3 datasheet v2.5,
+2026-11-11, section 5.6), FW (our firmware), or EST (estimate / assumption). Run: python analysis/power_calc.py"""
+import json
+
+DS = dict(rx_mA=84.0,            # Table 5-7: RX current, 802.11b/g/n HT20 (no Bluetooth LE row in v2.5): radio-on proxy
+          modem_idle_160_mA=21.0,   # Table 5-8: Modem-sleep, 160 MHz, CPU idle, all peripheral clocks enabled
+          modem_run_160_mA=28.0,    # Table 5-8: CPU running
+          light_sleep_mA=0.130,     # Table 5-9
+          deep_sleep_mA=0.005)      # Table 5-9: RTC timer + RTC memory
+EST = dict(tx_burst_mA=100.0,    # BLE TX at +9 dBm incl. CPU: not in the datasheet
+           tx_duty=0.05,         # legacy 3 x (320 us + scan-resp window) + LE Coded set (~2.5-3 ms) per 100 ms
+           gps_mA=(25.0, 50.0),  # ATGM336H-class .. NEO-6M tracking
+           buck_eff=0.85, buck_iq_uA_48v=(10.0, 100.0),
+           usable=0.85,          # usable share of a LiPo's rated capacity
+           motor_mAh_day=1.8,    # 100 alerts x 0.8 s x 80 mA
+           ldo_mA=0.05)
+FW = dict(wrist_scan_duty=1.0,   # wristband: window 100 ms / interval 100 ms (firmware/src/wristband/main.cpp)
+          beacon_nb_scan_duty=0.1,   # adaptive neighbour scan 30 ms / 300 ms
+          park_awake_s=1.5, park_sleep_s=5.0)   # prototype park_sleep(): light sleep 5 s, then 1.5 s awake
+
+out = {}
+# ---------------- wristband, prototype firmware (continuous scan)
+i_scan = FW["wrist_scan_duty"] * DS["rx_mA"] + (1 - FW["wrist_scan_duty"]) * DS["light_sleep_mA"] + EST["ldo_mA"]
+for cap in (150, 200):
+    out[f"wrist_{cap}mAh_continuous_h"] = round(cap * EST["usable"] / i_scan, 2)
+# duty-cycled option (60 % window, light sleep between) and a walking day (3 h out, 1.5 h with beacons in range)
+i60 = 0.6 * DS["rx_mA"] + 0.4 * DS["light_sleep_mA"] + EST["ldo_mA"]
+for cap in (150, 200):
+    out[f"wrist_{cap}mAh_60pct_h"] = round(cap * EST["usable"] / i60, 2)
+day = 1.5 * i_scan + 1.5 * (0.1 * DS["rx_mA"] + 0.9 * DS["light_sleep_mA"]) + EST["motor_mAh_day"] + 21 * DS["deep_sleep_mA"] + 24 * EST["ldo_mA"]
+out["wrist_walking_day_mAh"] = round(day, 1)
+for cap in (150, 200):
+    out[f"wrist_{cap}mAh_walking_days"] = round(cap * EST["usable"] / day, 2)
+out["wrist_off_deep_sleep_days_200mAh"] = round(200 * EST["usable"] / (DS["deep_sleep_mA"] + EST["ldo_mA"]) / 24, 0)
+
+# ---------------- vehicle beacon
+i_ride_lo = DS["modem_idle_160_mA"] + FW["beacon_nb_scan_duty"] * DS["rx_mA"] + EST["tx_duty"] * EST["tx_burst_mA"] + EST["gps_mA"][0]
+i_ride_hi = DS["modem_run_160_mA"] + FW["beacon_nb_scan_duty"] * DS["rx_mA"] + EST["tx_duty"] * EST["tx_burst_mA"] + EST["gps_mA"][1]
+w = lambda mA: mA * 3.3 / 1000 / EST["buck_eff"]   # W drawn from the vehicle battery
+out["beacon_ride_mA_3v3"] = [round(i_ride_lo, 1), round(i_ride_hi, 1)]
+out["beacon_ride_W"] = [round(w(i_ride_lo), 3), round(w(i_ride_hi), 3)]
+ebike_Wh, moto_Wh = 48 * 13, 12 * 7
+out["ebike_pack_pct_per_riding_hour"] = [round(100 * w(i_ride_lo) / ebike_Wh, 3), round(100 * w(i_ride_hi) / ebike_Wh, 3)]
+# parked, prototype firmware: light sleep 5 s / awake 1.5 s at modem idle, GPS left powered (prototype schematic)
+f_awake = FW["park_awake_s"] / (FW["park_awake_s"] + FW["park_sleep_s"])
+i_park_proto = [f_awake * DS["modem_idle_160_mA"] + (1 - f_awake) * DS["light_sleep_mA"] + g for g in EST["gps_mA"]]
+out["parked_prototype_W"] = [round(w(x), 3) for x in i_park_proto]
+out["parked_prototype_moto_12V_7Ah_days_to_empty"] = [round(moto_Wh / (w(x) * 24), 0) for x in reversed(i_park_proto)]
+out["parked_prototype_ebike_pct_per_day"] = [round(100 * w(x) * 24 / ebike_Wh, 2) for x in i_park_proto]
+# parked, production target: deep sleep + GPS switched off + low-Iq buck
+p_target = [DS["deep_sleep_mA"] * 3.3 / 1000 / EST["buck_eff"] + iq * 1e-6 * 48 for iq in EST["buck_iq_uA_48v"]]
+out["parked_target_mW"] = [round(1000 * p, 3) for p in p_target]
+out["parked_target_ebike_years_to_empty"] = [round(ebike_Wh / (p * 24 * 365), 0) for p in reversed(p_target)]
+out["inputs"] = dict(DS=DS, EST=EST, FW=FW)
+print(json.dumps(out, indent=1))
+json.dump(out, open("docs/power_calc.json", "w"), indent=1)
