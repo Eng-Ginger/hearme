@@ -62,6 +62,10 @@ class Config:
     fleet_key: Optional[bytes] = None
     max_tracks: int = 32
     tx_ref_offset_db: float = -60.0  # 1 m RSSI = advertised TX Power Level (AD 0x0A) + this; +10 dBm -> -50
+    # Busy junction: when the track table is full, judge a newcomer by the geometry of its first packet
+    # and rank tracks by (level, approaching, -time to reach | -distance), so an approaching rider far
+    # away replaces a near parked one. False = v1.1 rule (level, -distance, -closing rate).
+    priority_admit: bool = False
 
 
 # Named radio profiles (apply on top of the defaults). "phone": a rider's phone as the beacon,
@@ -256,7 +260,12 @@ class Receiver:
         key = p.rolling_id + ":" + p.type
         tr = self.tracks.get(key)
         if tr is None:
-            if len(self.tracks) >= cfg.max_tracks:
+            if len(self.tracks) >= cfg.max_tracks and cfg.priority_admit:
+                vk = min(self.tracks, key=lambda k: self._priority_key(self.tracks[k]))
+                if self._newcomer_key(t, rssi, p, p1m) < self._priority_key(self.tracks[vk]):
+                    return []
+                del self.tracks[vk]
+            elif len(self.tracks) >= cfg.max_tracks:
                 # a newcomer (not yet evaluated: level ignore, RSSI distance, no closing speed) only
                 # replaces a track that is less dangerous than itself; otherwise its packet is dropped
                 vk = min(self.tracks, key=lambda k: self._danger_key(self.tracks[k]))
@@ -308,6 +317,27 @@ class Receiver:
         """Smaller = less dangerous: lowest alert level, then furthest, then slowest closing."""
         d = tr.geo_dist if tr.geo_dist is not None else tr.dist
         return (tr.level, -d, -tr.rate)
+
+    @staticmethod
+    def _priority_key(tr: Track):
+        """priority_admit: smaller = less dangerous: level, then approaching (has a time to reach),
+        then later time to reach (approaching) or further away (others)."""
+        if tr.ttr is not None:
+            return (tr.level, 1, -tr.ttr)
+        return (tr.level, 0, -(tr.geo_dist if tr.geo_dist is not None else tr.dist))
+
+    def _newcomer_key(self, t: float, rssi: float, p: hp.Packet, p1m: Optional[float]):
+        """priority_admit: the key a new track would have after evaluating its first packet."""
+        tmp = Track(id=p.rolling_id, type=p.type, first_t=t, last_t=t, packets=1, pkt=p, p1m=p1m)
+        tmp.dist = rssi_to_distance(rssi, self.cfg, p1m)
+        if p.type in hp.INFRA_TYPES:
+            return (IGNORE, 0, -tmp.dist)
+        dist, ttr, _side, approaching, moving, _closing = self._geometry(tmp)
+        warn, urgent = self.warn_thresholds()
+        lvl = self._level_for(dist, ttr, approaching, moving, 0.0, 0.0, warn, urgent)
+        if ttr is not None:
+            return (lvl, 1, -ttr)
+        return (lvl, 0, -dist)
 
     def _geometry(self, tr: Track):
         """Returns (dist, ttr or None, side, approaching, moving, closing)."""

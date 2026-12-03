@@ -18,6 +18,13 @@ object HearMeCodec {
     const val HEADING_UNKNOWN = 0xFF
     const val SERVICE_UUID = "4f2a6c1e-7d3b-4e9a-9c51-8b0d2e6f3a71"
 
+    /** Optional adaptive advertising (SPEC "Busy junctions"): interval in ms for `neighbours` other HearMe
+     *  vehicle beacons heard in the last 3 s = clamp(round(neighbours x 0.64), 100, 250). Same as Python and C. */
+    fun adaptiveIntervalMs(neighbours: Int): Int {
+        val ms = (neighbours.coerceAtLeast(0).toLong() * 64 + 50) / 100
+        return ms.coerceIn(100, 250).toInt()
+    }
+
     val TYPES = listOf("e_bike", "e_scooter", "tuk_tuk", "car", "bus", "bus_stop", "crossing", "school_zone", "motorcycle")
     private val INFRA = setOf("bus_stop", "crossing", "school_zone")
     private val DOORS = listOf("front", "middle", "rear", "unknown")

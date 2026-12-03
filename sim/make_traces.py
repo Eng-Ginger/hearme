@@ -139,6 +139,12 @@ def scenarios():
         Vehicle("e_scooter", (70, 1.75), 270, 6.5, t_start=4.0, secret=b"evict-new"),
     ], 14, 12, config={"max_tracks": 2},
         description="Track table full (2): the far parallel-street bike is evicted, not the approaching one.")
+    yield build("priority_admit_busy", [
+        Vehicle("e_bike", (-9, -6.0), 90, 0.0, secret=b"prio-park1"),
+        Vehicle("e_scooter", (12, -6.5), 270, 0.0, secret=b"prio-park2"),
+        Vehicle("e_bike", (-95, -1.75), 90, 7.0, t_start=1.0, secret=b"prio-rider"),
+    ], 16, 15, config={"max_tracks": 2, "priority_admit": True},
+        description="Busy junction: table full of near parked bikes (2); priority_admit lets the far approaching rider in.")
     yield build("tx_power_level", [Vehicle("e_scooter", (70, 1.75), 270, 6.0, secret=b"txp")], 16, 13,
                 config={"use_position": False}, gps=False, tx=4,
                 description="Beacon advertises TX Power Level +4 dBm: 1 m reference = 4 - 60 = -56 dBm instead of -50.")

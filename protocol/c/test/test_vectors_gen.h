@@ -55,3 +55,6 @@ static const hm_tx_case_t HM_TX_CASES[] = {
   {"empty", {0}, 0, 0, 0},
 };
 #define HM_TX_NCASES 7
+static const struct { unsigned long nb; int ms; } HM_ADAPT_CASES[] = {
+{0u, 100},{1u, 100},{50u, 100},{156u, 100},{157u, 100},{158u, 101},{199u, 127},{200u, 128},{299u, 191},{300u, 192},{389u, 249},{390u, 250},{391u, 250},{499u, 250},{1000u, 250},{65535u, 250}};
+#define HM_ADAPT_NCASES 16

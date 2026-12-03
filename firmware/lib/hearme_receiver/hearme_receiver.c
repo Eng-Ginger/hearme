@@ -64,6 +64,7 @@ void hm_rx_default_config(hm_rx_config_t *c) {
     c->has_fleet_key = 0;
     c->fleet_key_len = 0;
     c->max_tracks = 32;
+    c->priority_admit = 0;
     c->tx_ref_offset_db = -60.0;
 }
 
@@ -317,6 +318,8 @@ static int track_count(void) {
 }
 
 typedef struct { double dist; int has_ttr; double ttr; const char *side; int approaching, moving, closing; } geo_t;
+static geo_t geometry(const hm_rx_track_t *tr);
+static int level_for(const geo_t *g, double margin_s, double margin_m, double warn, double urgent);
 
 static geo_t geometry(const hm_rx_track_t *tr) {
     geo_t g;
@@ -458,6 +461,58 @@ static void evaluate(hm_rx_track_t *tr, double t, evbuf_t *eb) {
     }
 }
 
+/* tr.pkt = p */
+static void fill_pkt(hm_rx_track_t *tr, const hm_packet_t *p, const uint8_t *payload) {
+    size_t off;
+    tr->p_type = p->type; tr->p_speed_raw = p->speed_raw; tr->p_heading_raw = p->heading_raw;
+    tr->p_gps_valid = p->gps_valid; tr->p_has_position = p->has_position; tr->p_braking = p->braking;
+    tr->p_lat_e7 = p->lat_e7; tr->p_lon_e7 = p->lon_e7; tr->p_door = p->door;
+    off = HM_HEADER_LEN + (p->has_position ? HM_POS_LEN : 0);
+    tr->p_route[0] = 0; tr->p_name[0] = 0;
+    if (p->type == HM_BUS) ascii_field(payload + off, 6, tr->p_route);
+    else if (hm_is_infra(p->type)) ascii_field(payload + off + 2, 12, tr->p_name);
+}
+
+/* priority_admit: smaller = less dangerous - level, then approaching (has a time to reach), then
+ * later time to reach (approaching) or further away (others). Same rule as sim/receiver.py. */
+typedef struct { int level, appr; double neg; } pkey_t;
+static pkey_t priority_key(const hm_rx_track_t *t) {
+    pkey_t k; k.level = t->level;
+    if (t->has_ttr) { k.appr = 1; k.neg = -t->ttr; }
+    else { k.appr = 0; k.neg = -(t->has_geo_dist ? t->geo_dist : t->dist); }
+    return k;
+}
+static int pkey_less(pkey_t a, pkey_t b) {
+    if (a.level != b.level) return a.level < b.level;
+    if (a.appr != b.appr) return a.appr < b.appr;
+    return a.neg < b.neg;
+}
+static int evict_priority(double t, double rssi, int has_p1m, double p1m, const hm_packet_t *p, const uint8_t *payload) {
+    int i, best = -1; pkey_t bk = {0, 0, 0}, nk;
+    static hm_rx_track_t tmp;
+    for (i = 0; i < HM_RX_MAX_TRACKS; i++) {
+        pkey_t k;
+        if (!g_tracks[i].used) continue;
+        k = priority_key(&g_tracks[i]);
+        if (best < 0 || pkey_less(k, bk) || (!pkey_less(bk, k) && g_tracks[i].seq < g_tracks[best].seq)) { best = i; bk = k; }
+    }
+    if (best < 0) return 1;
+    memset(&tmp, 0, sizeof tmp);
+    fill_pkt(&tmp, p, payload);
+    tmp.first_t = t; tmp.last_t = t; tmp.packets = 1; tmp.rate = 0.0;
+    tmp.dist = rssi_to_distance_ref(rssi, has_p1m, p1m);
+    if (hm_is_infra(p->type)) { nk.level = HM_LVL_IGNORE; nk.appr = 0; nk.neg = -tmp.dist; }
+    else {
+        double warn, urgent; geo_t g = geometry(&tmp);
+        hm_rx_warn_thresholds(&warn, &urgent);
+        nk.level = level_for(&g, 0.0, 0.0, warn, urgent);
+        if (g.has_ttr) { nk.appr = 1; nk.neg = -g.ttr; } else { nk.appr = 0; nk.neg = -g.dist; }
+    }
+    if (pkey_less(nk, bk)) return 0;
+    g_tracks[best].used = 0;
+    return 1;
+}
+
 int hm_rx_process_payload(double t, double rssi, const uint8_t *payload, size_t len,
                           hm_rx_event_t *out, int max) {
     return hm_rx_process_payload_tx(t, rssi, payload, len, 0, 0, out, max);
@@ -471,7 +526,6 @@ int hm_rx_process_payload_tx(double t, double rssi, const uint8_t *payload, size
     char rid[9];
     hm_rx_track_t *tr;
     evbuf_t eb;
-    size_t off;
 
     if (hm_decode(payload, len, &p) != HM_OK) { g_rejected++; return 0; }
     if (g_cfg.has_fleet_key) {
@@ -484,7 +538,8 @@ int hm_rx_process_payload_tx(double t, double rssi, const uint8_t *payload, size
         if (g_tracks[i].used && g_tracks[i].type == p.type && !memcmp(g_tracks[i].id, rid, 9)) { slot = i; break; }
 
     if (slot < 0) {
-        if (track_count() >= g_cfg.max_tracks && !evict_for(rssi, has_tx, p1m)) return 0;
+        if (track_count() >= g_cfg.max_tracks &&
+            !(g_cfg.priority_admit ? evict_priority(t, rssi, has_tx, p1m, &p, payload) : evict_for(rssi, has_tx, p1m))) return 0;
         for (i = 0; i < HM_RX_MAX_TRACKS; i++) if (!g_tracks[i].used) { slot = i; break; }
         if (slot < 0) return 0;  /* unreachable: evict() freed one */
         tr = &g_tracks[slot];
@@ -517,14 +572,7 @@ int hm_rx_process_payload_tx(double t, double rssi, const uint8_t *payload, size
     }
     tr->last_t = t;
     tr->packets += 1;
-    /* tr.pkt = p */
-    tr->p_type = p.type; tr->p_speed_raw = p.speed_raw; tr->p_heading_raw = p.heading_raw;
-    tr->p_gps_valid = p.gps_valid; tr->p_has_position = p.has_position; tr->p_braking = p.braking;
-    tr->p_lat_e7 = p.lat_e7; tr->p_lon_e7 = p.lon_e7; tr->p_door = p.door;
-    off = HM_HEADER_LEN + (p.has_position ? HM_POS_LEN : 0);
-    tr->p_route[0] = 0; tr->p_name[0] = 0;
-    if (p.type == HM_BUS) ascii_field(payload + off, 6, tr->p_route);
-    else if (hm_is_infra(p.type)) ascii_field(payload + off + 2, 12, tr->p_name);
+    fill_pkt(tr, &p, payload);
     tr->verified = verified;
 
     eb.out = out; eb.max = out ? max : 0; eb.n = 0;

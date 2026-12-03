@@ -110,6 +110,16 @@ def heading_to_raw(deg: Optional[float]) -> int:
     return int((deg % 360.0) / 2.0 + 0.5) % 180
 
 
+ADAPTIVE_MIN_MS, ADAPTIVE_MAX_MS = 100, 250   # 10 Hz .. 4 Hz
+
+
+def adaptive_interval_ms(neighbours: int) -> int:
+    """Optional adaptive advertising (SPEC 'Busy junctions'): a beacon that hears `neighbours` other
+    HearMe vehicle beacons in the last 3 s advertises every neighbours x 0.64 ms, clamped to 100-250 ms,
+    which keeps the load per channel near 0.5 packets per 320 us airtime (sim/stress.py)."""
+    return min(ADAPTIVE_MAX_MS, max(ADAPTIVE_MIN_MS, (max(0, neighbours) * 64 + 50) // 100))
+
+
 def epoch_of(unix_s: float) -> int:
     return int(unix_s // EPOCH_SECONDS) & 0xFFFFFFFF
 

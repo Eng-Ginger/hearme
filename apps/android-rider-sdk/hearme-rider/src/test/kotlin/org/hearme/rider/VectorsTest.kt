@@ -66,6 +66,13 @@ class VectorsTest {
         }
     }
 
+    @Test fun adaptiveIntervalMatchesVector() {
+        for (c in root["adaptive_interval"].asJsonObject["cases"].asJsonArray) {
+            val o = c.asJsonObject
+            assertEquals("neighbours=" + o["neighbours"], o["interval_ms"].asInt, HearMeCodec.adaptiveIntervalMs(o["neighbours"].asInt))
+        }
+    }
+
     @Test fun conversionsMatchPython() {
         assertEquals(73, HearMeCodec.speedToRaw(7.25)); assertEquals(254, HearMeCodec.speedToRaw(99.0)); assertEquals(255, HearMeCodec.speedToRaw(null))
         assertEquals(0, HearMeCodec.headingToRaw(359.5)); assertEquals(135, HearMeCodec.headingToRaw(-90.0)); assertEquals(255, HearMeCodec.headingToRaw(null))

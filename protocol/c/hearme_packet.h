@@ -311,6 +311,14 @@ static inline int hm_has_hearme_uuid(const uint8_t *ad, size_t len) {
     return 0;
 }
 
+/* Optional adaptive advertising (SPEC "Busy junctions"): interval in ms for `neighbours` other HearMe
+ * vehicle beacons heard in the last 3 s = clamp(round(neighbours x 0.64), 100, 250). Same as Python. */
+static inline uint16_t hm_adaptive_interval_ms(uint32_t neighbours) {
+    uint32_t ms = (neighbours * 64u + 50u) / 100u;
+    if (neighbours > 100000u) ms = 250u;
+    return (uint16_t)(ms < 100u ? 100u : ms > 250u ? 250u : ms);
+}
+
 static const uint8_t HM_TEST_FLEET_KEY[32] = {
     0x48,0x65,0x61,0x72,0x24,0xd6,0x50,0xa1,0xc3,0xe7,0x9f,0x0b,0x8a,0x2d,0x5e,0x6f,
     0x1b,0x3c,0x4d,0x5e,0x6f,0x70,0x81,0x92,0xa3,0xb4,0xc5,0xd6,0xe7,0xf8,0x09,0x10

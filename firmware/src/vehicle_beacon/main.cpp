@@ -54,6 +54,9 @@ extern "C" int ble_hs_id_set_rnd(const uint8_t *rnd_addr);  // NimBLE host (host
 #ifndef HEARME_IGN_PULLUP
 #define HEARME_IGN_PULLUP 0  // 0: external divider + pull-down (schematic); 1: bench, pin unwired
 #endif
+#ifndef HEARME_ADAPTIVE_RATE
+#define HEARME_ADAPTIVE_RATE 1   /* busy junctions: count other HearMe beacons, slow down 10 Hz -> 4 Hz */
+#endif
 #ifndef HEARME_LED_RGB
 #define HEARME_LED_RGB 1
 #endif
@@ -103,6 +106,68 @@ static uint32_t last_motion_ms = 0;
 static uint32_t cur_epoch = 0xFFFFFFFF;
 static uint8_t rolling_id[4];
 static bool advertising = false;
+static uint16_t adv_interval_ms = 100;          // 100 ms; adaptive: hm_adaptive_interval_ms(neighbours)
+
+static void stop_advertising();
+#if HEARME_ADAPTIVE_RATE
+// ------------------------------------------------------------------ busy-junction neighbour count
+// Passive scan (30 ms window every 300 ms, ~10 % radio time) for other HearMe vehicle beacons.
+// Distinct rolling IDs heard in the last 3 s set the advertising interval (SPEC "Busy junctions").
+static const uint32_t NB_WINDOW_MS = 3000;
+static const int NB_MAX = 400;
+static uint8_t nb_id[NB_MAX][4];
+static uint32_t nb_ms[NB_MAX];
+static int nb_n = 0;
+static void nb_seen(const uint8_t *rid) {
+  uint32_t now = millis();
+  int i, free_i = -1;
+  for (i = 0; i < nb_n; i++) {
+    if (!memcmp(nb_id[i], rid, 4)) { nb_ms[i] = now; return; }
+    if (free_i < 0 && now - nb_ms[i] > NB_WINDOW_MS) free_i = i;
+  }
+  if (free_i < 0 && nb_n < NB_MAX) free_i = nb_n++;
+  if (free_i < 0) return;                       // table full: rate is already at its 4 Hz floor
+  memcpy(nb_id[free_i], rid, 4); nb_ms[free_i] = now;
+}
+static int nb_count() {
+  uint32_t now = millis(); int i, n = 0;
+  for (i = 0; i < nb_n; i++) n += (now - nb_ms[i] <= NB_WINDOW_MS);
+  return n;
+}
+class NbCallbacks : public NimBLEAdvertisedDeviceCallbacks {
+  void onResult(NimBLEAdvertisedDevice *d) override {
+    std::string m = d->getManufacturerData();
+    if (m.size() < 2 + HM_HEADER_LEN + HM_MAC_LEN) return;
+    const uint8_t *b = (const uint8_t *)m.data();
+    if (b[0] != 0xFF || b[1] != 0xFF) return;             // company ID 0xFFFF (little endian)
+    hm_packet_t p;
+    if (hm_decode(b + 2, m.size() - 2, &p) != HM_OK || hm_is_infra(p.type)) return;
+    if (!memcmp(p.rolling_id, rolling_id, 4)) return;      // our own packet
+    nb_seen(p.rolling_id);
+  }
+};
+static void nb_start() {
+  NimBLEScan *s = NimBLEDevice::getScan();
+  s->setAdvertisedDeviceCallbacks(new NbCallbacks(), true);   // report duplicates: we track last-seen
+  s->setActiveScan(false);
+  s->setInterval(480);   // 300 ms (0.625 ms units)
+  s->setWindow(48);      // 30 ms
+  s->start(0, nullptr, false);
+}
+// every 3 s: new interval; restart advertising only if it moved by >= 10 ms
+static void nb_update() {
+  static uint32_t next = 0;
+  uint32_t now = millis();
+  if ((int32_t)(now - next) < 0) return;
+  next = now + NB_WINDOW_MS;
+  uint16_t want = hm_adaptive_interval_ms((uint32_t)nb_count());
+  if (want + 10 <= adv_interval_ms || want >= adv_interval_ms + 10) {
+    Serial.printf("[beacon] %d HearMe beacons nearby -> interval %u ms\n", nb_count(), want);
+    adv_interval_ms = want;
+    stop_advertising();                          // next build_and_advertise() restarts with it
+  }
+}
+#endif
 
 // ------------------------------------------------------------------ helpers
 static size_t parse_hex(const char *s, uint8_t *out, size_t cap) {
@@ -256,8 +321,8 @@ static void build_and_advertise() {
     leg.setLegacyAdvertising(true);
     leg.setConnectable(false);
     leg.setScannable(true);            // ADV_SCAN_IND: scan response with UUID + TX power
-    leg.setMinInterval(160);           // 100 ms
-    leg.setMaxInterval(176);           // 110 ms
+    leg.setMinInterval(adv_interval_ms * 8 / 5);        // 0.625 ms units; 100 ms default
+    leg.setMaxInterval(adv_interval_ms * 8 / 5 + 16);   // +10 ms
     leg.setTxPower(HEARME_TX_DBM);
     leg.setAddress(a);
     leg.setData(raw, (size_t)n);
@@ -271,8 +336,8 @@ static void build_and_advertise() {
     cod.setLegacyAdvertising(false);
     cod.setConnectable(false);
     cod.setScannable(false);
-    cod.setMinInterval(160);
-    cod.setMaxInterval(176);
+    cod.setMinInterval(adv_interval_ms * 8 / 5);
+    cod.setMaxInterval(adv_interval_ms * 8 / 5 + 16);
     cod.setTxPower(HEARME_TX_DBM);
     cod.setAddress(a);
     cod.setData(raw, (size_t)n);
@@ -378,6 +443,9 @@ void setup() {
   adv->setMaxInterval(176);  // 110 ms: spreads collisions between beacons
 #endif
   last_motion_ms = millis();
+#if HEARME_ADAPTIVE_RATE
+  nb_start();
+#endif
   Serial.printf("[beacon] HearMe vehicle beacon type=%s\n", HM_TYPE_NAMES[HEARME_VEHICLE_TYPE]);
 }
 
@@ -389,6 +457,9 @@ void loop() {
     return;
   }
   uint32_t now = millis();
+#if HEARME_ADAPTIVE_RATE
+  nb_update();
+#endif
   if ((int32_t)(now - next_adv) >= 0) {
     next_adv = now + ADV_PERIOD_MS;
     build_and_advertise();

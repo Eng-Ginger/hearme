@@ -69,6 +69,11 @@ int main(void) {
             if (got != c->has_tx || (got && tx != c->tx)) { printf("  FAIL tx case %s\n", c->name); failures++; }
         }
     }
-    printf("C codec: %d vectors, %d scan-response cases, %d tx-power cases, %d failures\n", HM_NVECS, HM_SR_NCASES, HM_TX_NCASES, failures);
+    {   /* adaptive advertising interval */
+        int i;
+        for (i = 0; i < HM_ADAPT_NCASES; i++)
+            if (hm_adaptive_interval_ms((uint32_t)HM_ADAPT_CASES[i].nb) != HM_ADAPT_CASES[i].ms) { printf("  FAIL adaptive interval %lu\n", HM_ADAPT_CASES[i].nb); failures++; }
+    }
+    printf("C codec: %d vectors, %d scan-response cases, %d tx-power cases, %d adaptive-interval cases, %d failures\n", HM_NVECS, HM_SR_NCASES, HM_TX_NCASES, HM_ADAPT_NCASES, failures);
     return failures ? 1 : 0;
 }

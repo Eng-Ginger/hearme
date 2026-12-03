@@ -52,6 +52,8 @@ class HearMeBeacon(
     var advertisingSinceMs = 0L; private set
     val isAdvertising: Boolean get() = set != null
     private var callback: AdvertisingSetCallback? = null
+    /** Advertising interval (ms). 100 ms = 10 Hz; busy junctions: see [setNeighbourCount]. */
+    var intervalMs: Int = 100; private set
     private var codedCallback: AdvertisingSetCallback? = null
 
     /** Per-install secret, never broadcast; rolling IDs are derived from it every 10 minutes. */
@@ -98,7 +100,7 @@ class HearMeBeacon(
             .setLegacyMode(true)                                        // v1 = legacy 31-byte advertising
             .setConnectable(false)
             .setScannable(true)                                         // v1.1: scan response with service UUID
-            .setInterval(AdvertisingSetParameters.INTERVAL_LOW)         // ~100 ms
+            .setInterval(intervalMs * 8 / 5)                            // 0.625 ms units; 100 ms default
             .setTxPowerLevel(AdvertisingSetParameters.TX_POWER_HIGH)
             .build()
         val scanResponse = AdvertiseData.Builder().addServiceUuid(ParcelUuid.fromString(HearMeCodec.SERVICE_UUID))
@@ -127,7 +129,7 @@ class HearMeBeacon(
             .setScannable(false)
             .setPrimaryPhy(BluetoothDevice.PHY_LE_CODED)
             .setSecondaryPhy(BluetoothDevice.PHY_LE_CODED)
-            .setInterval(AdvertisingSetParameters.INTERVAL_LOW)
+            .setInterval(intervalMs * 8 / 5)
             .setTxPowerLevel(AdvertisingSetParameters.TX_POWER_HIGH)
             .build()
         val cb = object : AdvertisingSetCallback() {
@@ -138,6 +140,17 @@ class HearMeBeacon(
         }
         codedCallback = cb
         adv.startAdvertisingSet(params, advertiseData(body), null, null, null, cb)
+    }
+
+    /** Busy junctions (SPEC v1.3): pass the number of other HearMe vehicle beacons heard in the last 3 s
+     *  (HearMeRiderScanner.neighbourCount). The interval follows HearMeCodec.adaptiveIntervalMs
+     *  (100 ms .. 250 ms); advertising restarts only when it moves by 10 ms or more. Returns true if changed. */
+    fun setNeighbourCount(neighbours: Int): Boolean {
+        val want = HearMeCodec.adaptiveIntervalMs(neighbours)
+        if (kotlin.math.abs(want - intervalMs) < 10) return false
+        intervalMs = want
+        if (isAdvertising) { stop(); start() }
+        return true
     }
 
     /** Feed each new GPS fix; the advertised packet is rebuilt (speed, heading, position, rolling ID). */

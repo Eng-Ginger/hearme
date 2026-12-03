@@ -66,6 +66,7 @@ static int set_cfg(hm_rx_config_t *c, const char *name, const char *val) {
     if (!strcmp(name, "require_mac")) { c->require_mac = v != 0; return 1; }
     if (!strcmp(name, "use_position")) { c->use_position = v != 0; return 1; }
     if (!strcmp(name, "max_tracks")) { c->max_tracks = (int)v; return 1; }
+    if (!strcmp(name, "priority_admit")) { c->priority_admit = v != 0; return 1; }
     return 0;
 }
 

@@ -61,6 +61,10 @@ for c in tp["cases"]:
     lines.append(f'  {{"{c["name"]}", {d}, {n}, {int(c["tx_power"] is not None)}, {c["tx_power"] or 0}}},')
 lines.append("};")
 lines.append(f"#define HM_TX_NCASES {len(tp['cases'])}")
+ai = src["adaptive_interval"]["cases"]
+lines.append("static const struct { unsigned long nb; int ms; } HM_ADAPT_CASES[] = {")
+lines.append(",".join(f"{{{c['neighbours']}u, {c['interval_ms']}}}" for c in ai) + "};")
+lines.append(f"#define HM_ADAPT_NCASES {len(ai)}")
 out = os.path.join(HERE, "..", "c", "test", "test_vectors_gen.h")
 os.makedirs(os.path.dirname(out), exist_ok=True)
 open(out, "w", encoding="utf-8").write("\n".join(lines) + "\n")

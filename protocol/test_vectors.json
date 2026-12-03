@@ -397,5 +397,74 @@
         "tx_power": null
       }
     ]
+  },
+  "adaptive_interval": {
+    "description": "Optional adaptive advertising interval (ms) for a number of HearMe vehicle beacons heard in the last 3 s: clamp(neighbours x 64 / 100 rounded, 100, 250).",
+    "cases": [
+      {
+        "neighbours": 0,
+        "interval_ms": 100
+      },
+      {
+        "neighbours": 1,
+        "interval_ms": 100
+      },
+      {
+        "neighbours": 50,
+        "interval_ms": 100
+      },
+      {
+        "neighbours": 156,
+        "interval_ms": 100
+      },
+      {
+        "neighbours": 157,
+        "interval_ms": 100
+      },
+      {
+        "neighbours": 158,
+        "interval_ms": 101
+      },
+      {
+        "neighbours": 199,
+        "interval_ms": 127
+      },
+      {
+        "neighbours": 200,
+        "interval_ms": 128
+      },
+      {
+        "neighbours": 299,
+        "interval_ms": 191
+      },
+      {
+        "neighbours": 300,
+        "interval_ms": 192
+      },
+      {
+        "neighbours": 389,
+        "interval_ms": 249
+      },
+      {
+        "neighbours": 390,
+        "interval_ms": 250
+      },
+      {
+        "neighbours": 391,
+        "interval_ms": 250
+      },
+      {
+        "neighbours": 499,
+        "interval_ms": 250
+      },
+      {
+        "neighbours": 1000,
+        "interval_ms": 250
+      },
+      {
+        "neighbours": 65535,
+        "interval_ms": 250
+      }
+    ]
   }
 }

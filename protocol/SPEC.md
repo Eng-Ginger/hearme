@@ -105,6 +105,15 @@ second time as an extended, non-scannable advertising set on LE Coded PHY (prima
 for roughly 2-4x range to BLE 5 receivers. The legacy 1M set above is always sent, because iPhones
 and most phones only scan legacy 1M advertising. Receivers treat both copies identically.
 
+**Busy junctions: adaptive advertising (optional, v1.3).** A vehicle beacon MAY count the other HearMe
+vehicle beacons (distinct rolling IDs of non-infrastructure types) it heard in the last 3 s and set its
+advertising interval to `clamp(round(neighbours × 0.64 ms), 100 ms, 250 ms)`, integer form
+`(neighbours × 64 + 50) / 100` (10 Hz down to 4 Hz). This keeps the offered load near 0.5 packets per
+320 µs airtime per channel. Below 157 neighbours the interval stays 100 ms, so normal streets are
+unchanged. Vectors: `adaptive_interval` in `test_vectors.json`. Receivers MAY enable `priority_admit`
+(section 8.5): with a full track table they rank tracks by level, then approaching, then time to reach
+(or distance), judging a newcomer by its first packet. Evidence: `docs/stress/stress_test.md` (SIMULATED).
+
 Compatibility: v1.0 receivers ignore the scan response, so v1.1 is fully backward compatible. Cost:
 every active scan request triggers a scan response (more airtime and a little more beacon power).
 
@@ -458,6 +467,7 @@ clock. Verification status is kept per track and can be used to:
 | infra_announce_dist_m / infra_reannounce_s | 12 m / 120 s | |
 | require_mac | false | fail-safe |
 | max_tracks | 32 | |
+| priority_admit | false | true at busy junctions: keep the most dangerous tracks (`docs/stress/stress_test.md`) |
 
 These values are prototype tuning against simulated traces, not validated with
 blind users; see `docs/limitations.md`.

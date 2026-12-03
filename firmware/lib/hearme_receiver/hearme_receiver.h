@@ -63,6 +63,7 @@ typedef struct {
     size_t fleet_key_len;
     int    max_tracks;           /* 32 (clamped to 1..HM_RX_MAX_TRACKS) */
     double tx_ref_offset_db;     /* -60.0 1 m RSSI = advertised TX Power Level (AD 0x0A) + this */
+    int    priority_admit;       /* 0: busy junction - admit/evict by (level, approaching, -ttr | -dist) */
 } hm_rx_config_t;
 
 typedef struct {

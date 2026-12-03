@@ -22,6 +22,9 @@ export interface Config {
   fleet_key: Uint8Array | null; max_tracks: number;
   /** 1 m RSSI = advertised TX Power Level (AD 0x0A) + this; +10 dBm -> -50 dBm. */
   tx_ref_offset_db: number;
+  /** Busy junction: admit/evict by (level, approaching, -time to reach | -distance), judging a newcomer
+   *  by the geometry of its first packet. False = v1.1 rule. */
+  priority_admit: boolean;
 }
 
 export const DEFAULT_CONFIG: Config = {
@@ -32,7 +35,7 @@ export const DEFAULT_CONFIG: Config = {
   urgent_dist_m: 6.0, hysteresis_s: 1.0, hysteresis_m: 2.0, hold_s: 1.5, warn_hold_s: 2.0,
   min_approach_mps: 0.8, moving_mps: 0.5, alert_repeat_s: 4.0, bus_announce_dist_m: 30.0,
   infra_announce_dist_m: 12.0, infra_reannounce_s: 120.0, require_mac: false, use_position: true,
-  fleet_key: null, max_tracks: 32, tx_ref_offset_db: -60.0,
+  fleet_key: null, max_tracks: 32, tx_ref_offset_db: -60.0, priority_admit: false,
 };
 
 /** Named radio profiles (applied on top of the defaults). "phone": a rider's phone as the beacon,
@@ -178,7 +181,7 @@ export class Receiver {
     const key = p.rolling_id + ":" + p.type;
     let tr = this.tracks.get(key);
     if (tr === undefined) {
-      if (this.tracks.size >= cfg.max_tracks && !this.evictFor(rssi, p1m)) return [];
+      if (this.tracks.size >= cfg.max_tracks && !(cfg.priority_admit ? this.evictPriority(t, rssi, p, p1m) : this.evictFor(rssi, p1m))) return [];
       tr = {
         id: p.rolling_id, type: p.type, first_t: t, last_t: t, packets: 0, rssi_ema: rssi,
         dist: rssiToDistance(rssi, cfg, p1m), rate: 0.0, level: IGNORE, lower_since: -1.0, warn_since: -1.0,
@@ -225,6 +228,36 @@ export class Receiver {
     for (const [k, tr] of this.tracks) { const kk = key(tr); if (victim === null || less(kk, victim)) { victim = kk; victimKey = k; } }
     // a newcomer (level ignore, RSSI distance, no closing speed) only replaces a less dangerous track
     if (victim === null || less([IGNORE, -rssiToDistance(rssi, this.cfg, p1m), 0.0], victim)) return false;
+    this.tracks.delete(victimKey!);
+    return true;
+  }
+
+  /** priority_admit: smaller = less dangerous (same rule as sim/receiver.py and the C port). */
+  private static priorityKey(tr: Track): [number, number, number] {
+    if (tr.ttr !== null) return [tr.level, 1, -tr.ttr];
+    return [tr.level, 0, -(tr.geo_dist !== null ? tr.geo_dist : tr.dist)];
+  }
+
+  private newcomerKey(t: number, rssi: number, p: Packet, p1m: number | null): [number, number, number] {
+    const dist0 = rssiToDistance(rssi, this.cfg, p1m);
+    if (INFRA_TYPES.has(p.type)) return [IGNORE, 0, -dist0];
+    const tmp: Track = {
+      id: p.rolling_id, type: p.type, first_t: t, last_t: t, packets: 1, rssi_ema: rssi, dist: dist0, rate: 0.0,
+      level: IGNORE, lower_since: -1.0, warn_since: -1.0, last_alert_t: [-1e9, -1e9, -1e9, -1e9], announced: false,
+      last_announce_t: -1e9, pkt: p, verified: false, side: "unknown", ttr: null, geo_dist: null, p1m,
+    };
+    const [dist, ttr, , approaching, moving] = this.geometry(tmp);
+    const [warn, urgent] = this.warnThresholds();
+    const lvl = this.levelFor(dist, ttr, approaching, moving, 0.0, 0.0, warn, urgent);
+    return ttr !== null ? [lvl, 1, -ttr] : [lvl, 0, -dist];
+  }
+
+  private evictPriority(t: number, rssi: number, p: Packet, p1m: number | null): boolean {
+    type K = [number, number, number];
+    const less = (a: K, b: K) => (a[0] !== b[0] ? a[0] < b[0] : a[1] !== b[1] ? a[1] < b[1] : a[2] < b[2]);
+    let victimKey: string | null = null, victim: K | null = null;
+    for (const [k, tr] of this.tracks) { const kk = Receiver.priorityKey(tr); if (victim === null || less(kk, victim)) { victim = kk; victimKey = k; } }
+    if (victim === null || less(this.newcomerKey(t, rssi, p, p1m), victim)) return false;
     this.tracks.delete(victimKey!);
     return true;
   }

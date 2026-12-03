@@ -75,6 +75,7 @@ def run_c(exe, txt):
 
 VARIANTS = [  # extra config variants (C vs Python only) to exercise eviction, hysteresis, RSSI mode
     {"max_tracks": 1},
+    {"max_tracks": 2, "priority_admit": True},
     {"use_position": False},
     {"alert_repeat_s": 0.5, "hold_s": 0.3, "hysteresis_s": 0.2},
     {"require_mac": True, "stale_s": 0.4, "forget_s": 1.0},

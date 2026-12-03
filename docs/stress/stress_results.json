@@ -1,0 +1,335 @@
+{
+ "baseline": [
+  {
+   "n": 1,
+   "trials": 2000,
+   "rate_hz": 10.0,
+   "warned3": 0.9825,
+   "warned3_ci": [
+    0.9757598022716678,
+    0.9873902470727947
+   ],
+   "lead_median_s": 7.776190024329753,
+   "packet_share_mean": NaN,
+   "packet_share_vehicles": 0,
+   "crit_packet_share_mean": 0.3485317771609085,
+   "detect_median_s": null,
+   "detect_p95_s": null,
+   "detect_samples": 0,
+   "detect_over_10s": NaN
+  },
+  {
+   "n": 10,
+   "trials": 2000,
+   "rate_hz": 10.0,
+   "warned3": 0.9825,
+   "warned3_ci": [
+    0.9757598022716678,
+    0.9873902470727947
+   ],
+   "lead_median_s": 7.837391894301545,
+   "packet_share_mean": 0.9314953026484027,
+   "packet_share_vehicles": 465,
+   "crit_packet_share_mean": 0.34472698850798805,
+   "detect_median_s": 0.065,
+   "detect_p95_s": 0.918,
+   "detect_samples": 1395,
+   "detect_over_10s": 0.0
+  },
+  {
+   "n": 25,
+   "trials": 2000,
+   "rate_hz": 10.0,
+   "warned3": 0.9835,
+   "warned3_ci": [
+    0.9769190388259782,
+    0.9882271764238616
+   ],
+   "lead_median_s": 7.742563917598269,
+   "packet_share_mean": 0.9034523431544944,
+   "packet_share_vehicles": 1207,
+   "crit_packet_share_mean": 0.3325045829440181,
+   "detect_median_s": 0.068,
+   "detect_p95_s": 1.072,
+   "detect_samples": 3621,
+   "detect_over_10s": 0.0005523336095001381
+  },
+  {
+   "n": 50,
+   "trials": 2000,
+   "rate_hz": 10.0,
+   "warned3": 0.9845,
+   "warned3_ci": [
+    0.9780833540591035,
+    0.9890590270961134
+   ],
+   "lead_median_s": 7.673883097688564,
+   "packet_share_mean": 0.8594156715296499,
+   "packet_share_vehicles": 2514,
+   "crit_packet_share_mean": 0.3167706644463565,
+   "detect_median_s": 0.073,
+   "detect_p95_s": 0.945,
+   "detect_samples": 7542,
+   "detect_over_10s": 0.0009281357730045081
+  },
+  {
+   "n": 100,
+   "trials": 2000,
+   "rate_hz": 10.0,
+   "warned3": 0.964,
+   "warned3_ci": [
+    0.9549055867664208,
+    0.9713153933285649
+   ],
+   "lead_median_s": 6.90770769039785,
+   "packet_share_mean": 0.7777694039105705,
+   "packet_share_vehicles": 5239,
+   "crit_packet_share_mean": 0.28496284156915874,
+   "detect_median_s": 0.079,
+   "detect_p95_s": 1.051,
+   "detect_samples": 15717,
+   "detect_over_10s": 0.00031812686899535534
+  },
+  {
+   "n": 200,
+   "trials": 2000,
+   "rate_hz": 10.0,
+   "warned3": 0.911,
+   "warned3_ci": [
+    0.8977199730172305,
+    0.9227042140927677
+   ],
+   "lead_median_s": 6.10691440714843,
+   "packet_share_mean": 0.6437780008810993,
+   "packet_share_vehicles": 10245,
+   "crit_packet_share_mean": 0.23345776120009318,
+   "detect_median_s": 0.095,
+   "detect_p95_s": 1.37,
+   "detect_samples": 30735,
+   "detect_over_10s": 0.0005531153408166585
+  },
+  {
+   "n": 300,
+   "trials": 2000,
+   "rate_hz": 10.0,
+   "warned3": 0.8635,
+   "warned3_ci": [
+    0.8477551086265603,
+    0.8778511979780245
+   ],
+   "lead_median_s": 5.698892374670483,
+   "packet_share_mean": 0.5405819058601208,
+   "packet_share_vehicles": 15500,
+   "crit_packet_share_mean": 0.19977879930622272,
+   "detect_median_s": 0.121,
+   "detect_p95_s": 1.683,
+   "detect_samples": 46500,
+   "detect_over_10s": 0.001956989247311828
+  },
+  {
+   "n": 500,
+   "trials": 2000,
+   "rate_hz": 10.0,
+   "warned3": 0.705,
+   "warned3_ci": [
+    0.6846357169243479,
+    0.7245782936779624
+   ],
+   "lead_median_s": 4.282235262681569,
+   "packet_share_mean": 0.39945082244003605,
+   "packet_share_vehicles": 25788,
+   "crit_packet_share_mean": 0.15164430272824378,
+   "detect_median_s": 0.196,
+   "detect_p95_s": 2.589,
+   "detect_samples": 77364,
+   "detect_over_10s": 0.006062251176257691
+  }
+ ],
+ "adaptive": [
+  {
+   "n": 1,
+   "trials": 2000,
+   "rate_hz": 10.0,
+   "warned3": 0.984,
+   "warned3_ci": [
+    0.9775005335221378,
+    0.9886437646803903
+   ],
+   "lead_median_s": 7.846954976240495,
+   "packet_share_mean": NaN,
+   "packet_share_vehicles": 0,
+   "crit_packet_share_mean": 0.3542548912974345,
+   "detect_median_s": null,
+   "detect_p95_s": null,
+   "detect_samples": 0,
+   "detect_over_10s": NaN
+  },
+  {
+   "n": 10,
+   "trials": 2000,
+   "rate_hz": 10.0,
+   "warned3": 0.9815,
+   "warned3_ci": [
+    0.9746052332195922,
+    0.9865486502194931
+   ],
+   "lead_median_s": 7.787099517579232,
+   "packet_share_mean": 0.9303724160629087,
+   "packet_share_vehicles": 465,
+   "crit_packet_share_mean": 0.34507400489093726,
+   "detect_median_s": 0.069,
+   "detect_p95_s": 0.974,
+   "detect_samples": 1395,
+   "detect_over_10s": 0.0
+  },
+  {
+   "n": 25,
+   "trials": 2000,
+   "rate_hz": 10.0,
+   "warned3": 0.9825,
+   "warned3_ci": [
+    0.9757598022716678,
+    0.9873902470727947
+   ],
+   "lead_median_s": 7.779706081553358,
+   "packet_share_mean": 0.9038467003750001,
+   "packet_share_vehicles": 1207,
+   "crit_packet_share_mean": 0.33151113297637713,
+   "detect_median_s": 0.067,
+   "detect_p95_s": 0.885,
+   "detect_samples": 3621,
+   "detect_over_10s": 0.0013808340237503453
+  },
+  {
+   "n": 50,
+   "trials": 2000,
+   "rate_hz": 10.0,
+   "warned3": 0.9775,
+   "warned3_ci": [
+    0.970027095263359,
+    0.983142124554218
+   ],
+   "lead_median_s": 7.642735115460427,
+   "packet_share_mean": 0.8577176932153019,
+   "packet_share_vehicles": 2514,
+   "crit_packet_share_mean": 0.31392122928728544,
+   "detect_median_s": 0.073,
+   "detect_p95_s": 0.967,
+   "detect_samples": 7542,
+   "detect_over_10s": 0.0003977724741447892
+  },
+  {
+   "n": 100,
+   "trials": 2000,
+   "rate_hz": 10.0,
+   "warned3": 0.9805,
+   "warned3_ci": [
+    0.9734549738476003,
+    0.985702743686108
+   ],
+   "lead_median_s": 7.5803918175324805,
+   "packet_share_mean": 0.7779995081783758,
+   "packet_share_vehicles": 5239,
+   "crit_packet_share_mean": 0.28416028936871723,
+   "detect_median_s": 0.08,
+   "detect_p95_s": 1.088,
+   "detect_samples": 15717,
+   "detect_over_10s": 0.00031812686899535534
+  },
+  {
+   "n": 200,
+   "trials": 2000,
+   "rate_hz": 7.87,
+   "warned3": 0.9745,
+   "warned3_ci": [
+    0.9666286378843334,
+    0.9805520842171123
+   ],
+   "lead_median_s": 7.377659207572987,
+   "packet_share_mean": 0.6935454095629792,
+   "packet_share_vehicles": 10244,
+   "crit_packet_share_mean": 0.25364175074116146,
+   "detect_median_s": 0.111,
+   "detect_p95_s": 1.425,
+   "detect_samples": 30732,
+   "detect_over_10s": 0.0010412599245086555
+  },
+  {
+   "n": 300,
+   "trials": 2000,
+   "rate_hz": 5.24,
+   "warned3": 0.9545,
+   "warned3_ci": [
+    0.9444626752850096,
+    0.9627947287088934
+   ],
+   "lead_median_s": 7.055371880084955,
+   "packet_share_mean": 0.689191849947339,
+   "packet_share_vehicles": 15500,
+   "crit_packet_share_mean": 0.2523823504504754,
+   "detect_median_s": 0.165,
+   "detect_p95_s": 1.8,
+   "detect_samples": 46500,
+   "detect_over_10s": 0.001978494623655914
+  },
+  {
+   "n": 500,
+   "trials": 2000,
+   "rate_hz": 4.0,
+   "warned3": 0.9385,
+   "warned3_ci": [
+    0.9271069196716296,
+    0.9482118298362393
+   ],
+   "lead_median_s": 6.668019487942802,
+   "packet_share_mean": 0.6327292116700658,
+   "packet_share_vehicles": 25787,
+   "crit_packet_share_mean": 0.23145573662962776,
+   "detect_median_s": 0.234,
+   "detect_p95_s": 2.218,
+   "detect_samples": 77361,
+   "detect_over_10s": 0.003968407854086684
+  }
+ ],
+ "meta": {
+  "label": "SIMULATED busy-junction stress test (radio calibrated from REAL phone test)",
+  "generated_by": "sim/stress.py",
+  "trials_per_point": 2000,
+  "seed": 20271203,
+  "runtime_s": 258.1,
+  "params": {
+   "adv_interval_s": 0.1,
+   "adv_delay_max_s": 0.01,
+   "adv_air_s": 0.00031999999999999997,
+   "scan_req_air_s": 0.000176,
+   "scan_rsp_air_s": 0.000296,
+   "t_ifs_s": 0.00015,
+   "chan_hop_s": 0.00075,
+   "scan_window_s": 4.096,
+   "capture_db": 6.0,
+   "residual_loss": 0.05,
+   "p1m_dbm": -68.9,
+   "path_loss_n": 1.37,
+   "shadow_sd_db": 4.2,
+   "shadow_tau_s": 0.8,
+   "body_db": 10.0,
+   "sensitivity_dbm": -95.0,
+   "adaptive_min_hz": 4.0,
+   "adaptive_max_hz": 10.0,
+   "adaptive_target_load": 0.5,
+   "parked_share": 0.3,
+   "crit_start_m": 130.0,
+   "crit_kmh": [
+    20.0,
+    30.0
+   ],
+   "bg_speed_mps": [
+    3.0,
+    8.0
+   ],
+   "ped_y": -4.5,
+   "lead_ok_s": 3.0,
+   "near_m": 25.0
+  }
+ }
+}
