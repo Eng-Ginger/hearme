@@ -100,6 +100,7 @@ function Lab() {
         case "d": if (!s.director) startDirector(); break;
         case "escape": if (s.tour) break; if (s.director) { stopDirector(); loadScenario(s.scenarioId); } break;
         case "c": store.set({ captionsOn: !s.captionsOn }); break;
+        case "v": speech.cancel(); store.set({ vibOnly: !s.vibOnly }); break;
         case "b": store.set({ view: s.view === "blind" ? "sighted" : "blind" }); break;
         case "h": setMode(s.mode === "off" ? "on" : s.mode === "on" ? "avas" : "off"); break;
         case "p": store.set({ panelOpen: !s.panelOpen }); break;

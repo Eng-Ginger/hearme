@@ -103,3 +103,21 @@ describe("texts", () => {
     expect(busText("12", "front", "ahead")[0]).toBe("Bus 12 arriving, front door ahead");
   });
 });
+
+describe("vibration-only mode patterns", () => {
+  const ev = (kind: string, side: string) => ({ t: 0, id: "x", kind, type: "e_bike", side, seconds: 5, urgency: 2, text_en: "", text_ar: "" }) as never;
+  it("default: left 2 short, right 3 short, urgent 1 long, aware silent", async () => {
+    const { vibOnlyPattern, VIB_PRESETS } = await import("../src/haptics");
+    expect(vibOnlyPattern(ev("vehicle_warn", "left"))).toEqual(VIB_PRESETS.two_short);
+    expect(vibOnlyPattern(ev("vehicle_warn", "right"))).toEqual(VIB_PRESETS.three_short);
+    expect(vibOnlyPattern(ev("vehicle_urgent", "left"))).toEqual(VIB_PRESETS.one_long);
+    expect(vibOnlyPattern(ev("vehicle_aware", "left"))).toBeNull();
+  });
+  it("custom presets are used", async () => {
+    const { vibOnlyPattern, VIB_PRESETS } = await import("../src/haptics");
+    const p = { left: "short_long", right: "two_long", urgent: "three_short", other: "one_long" } as const;
+    expect(vibOnlyPattern(ev("vehicle_warn", "left"), p)).toEqual(VIB_PRESETS.short_long);
+    expect(vibOnlyPattern(ev("vehicle_urgent", "right"), p)).toEqual(VIB_PRESETS.three_short);
+    expect(vibOnlyPattern(ev("vehicle_warn", "ahead"), p)).toEqual(VIB_PRESETS.one_long);
+  });
+});

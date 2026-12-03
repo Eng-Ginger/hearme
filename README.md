@@ -145,11 +145,23 @@ Calibrated with our real two-phone field test (4.2 dB scatter).
 - Audio: an AVAS speaker warns in time only in a very quiet street (35 dB(A)); from 40 dB(A) up, and in
   normal traffic noise, it fails (`docs/results/audio_background_noise.png`). These rest on assumed sound levels.
 
+### Engineering evidence (new)
+
+| Topic | Result (labelled as in each doc) | Doc |
+|---|---|---|
+| Busy junction (BLE collisions, 1–500 vehicles in range) | warned ≥ 3 s stays ≥ 95 % up to N = 100 with 10 Hz beacons; up to N = 300 with the adaptive rate + priority receiver (SIMULATED) | [`docs/stress/stress_test.md`](docs/stress/stress_test.md) |
+| Latency, packet → speech | ≈ 66 ms on a laptop (part measured), ≈ 0.5 s worst case on a phone (estimate) | [`docs/stress/latency.md`](docs/stress/latency.md) |
+| Two-way warning (opt-in) | close calls 11.5 → 1.5 per 1,000 if warned riders give way; slowing alone made it worse (15.5) (SIMULATED, rider reaction assumed) | [`docs/results/two_way.md`](docs/results/two_way.md) |
+| Requirements (18) and threats | 15 pass, 1 partial, 2 fail (battery) | [`docs/requirements.md`](docs/requirements.md), [`docs/threats.md`](docs/threats.md) |
+| Power and carbon | wristband 1.5–2 h of continuous scanning (needs work); beacon 0.4–2 kg CO₂e (estimate) | [`docs/sustainability.md`](docs/sustainability.md) |
+| Accessibility | axe-core: 14 serious → 0 on every page; vibration-only mode; EN/AR/UR/HI/FR | [`docs/a11y/accessibility.md`](docs/a11y/accessibility.md) |
+
 ## Honest status
 
 - **Not done:**
   - The firmware compiles for ESP32-C3 but has not been flashed or run in Wokwi.
-  - No user testing with blind pedestrians.
+  - No user testing with blind pedestrians or riders.
+  - Wristband battery life and parked-beacon drain fail their targets on the prototype (`docs/requirements.md` R13, R14).
 - **Assumptions:** all radio, acoustic and behaviour parameters are cited or marked ASSUMPTION in [`sim/params.py`](sim/params.py) and [`apps/lab/src/config/radio.ts`](apps/lab/src/config/radio.ts).
 - **Known receiver weaknesses** found by the simulation, listed in [`docs/limitations.md`](docs/limitations.md):
   - RSSI-only time-to-reach is optimistic.

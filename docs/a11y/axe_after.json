@@ -1,0 +1,74 @@
+[
+ {
+  "page": "Lab (landing)",
+  "path": "/",
+  "critical": 0,
+  "serious": 0,
+  "moderate": 0,
+  "minor": 0,
+  "violations": []
+ },
+ {
+  "page": "Lab (running)",
+  "path": "/?autostart=1",
+  "critical": 0,
+  "serious": 0,
+  "moderate": 0,
+  "minor": 0,
+  "violations": []
+ },
+ {
+  "page": "Lab (two-way scenario)",
+  "path": "/?scenario=twoway&autostart=1",
+  "critical": 0,
+  "serious": 0,
+  "moderate": 0,
+  "minor": 0,
+  "violations": []
+ },
+ {
+  "page": "60-second tour",
+  "path": "/?tour=1",
+  "critical": 0,
+  "serious": 0,
+  "moderate": 0,
+  "minor": 0,
+  "violations": []
+ },
+ {
+  "page": "Phone app",
+  "path": "/phone.html",
+  "critical": 0,
+  "serious": 0,
+  "moderate": 0,
+  "minor": 0,
+  "violations": []
+ },
+ {
+  "page": "City dashboard",
+  "path": "/dashboard/",
+  "critical": 0,
+  "serious": 0,
+  "moderate": 0,
+  "minor": 0,
+  "violations": []
+ },
+ {
+  "page": "Impact calculator",
+  "path": "/impact.html",
+  "critical": 0,
+  "serious": 0,
+  "moderate": 0,
+  "minor": 0,
+  "violations": []
+ },
+ {
+  "page": "Credits",
+  "path": "/credits.html",
+  "critical": 0,
+  "serious": 0,
+  "moderate": 0,
+  "minor": 0,
+  "violations": []
+ }
+]

@@ -37,6 +37,7 @@ export function ControlBar() {
         <button className={s.view === "sighted" ? "on" : ""} onClick={() => store.set({ view: "sighted" })}>Sighted view</button>
         <button className={s.view === "blind" ? "on" : ""} onClick={() => store.set({ view: "blind" })}>Blind mode</button>
       </div>
+      <button className={`bar-btn ${s.vibOnly ? "on" : ""}`} aria-pressed={s.vibOnly} onClick={() => { speech.cancel(); store.set({ vibOnly: !s.vibOnly }); }} title="Vibration only (V): no sound, for deaf-blind users">Vibration only</button>
       <div className="seg" role="group" aria-label="HearMe mode">
         {MODES.map((m) => <button key={m.id} className={s.mode === m.id ? "on " + m.id : ""} onClick={() => setMode(m.id)}>{m.label}</button>)}
       </div>

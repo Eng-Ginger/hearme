@@ -25,3 +25,29 @@ export function hapticFor(e: AlertEvent): readonly number[] {
     default: return HAPTICS.place;
   }
 }
+
+// ---------------------------------------------------------------- vibration-only (deaf-blind) mode
+// No sound at all: the side and urgency are told by distinct patterns. Defaults (survey request):
+// left = 2 short, right = 3 short, urgent = 1 long. Users can pick other presets for each.
+export const VIB_PRESETS = {
+  two_short: [150, 120, 150],
+  three_short: [150, 120, 150, 120, 150],
+  one_long: [900],
+  two_long: [450, 200, 450],
+  short_long: [150, 150, 700],
+} as const;
+export type VibPreset = keyof typeof VIB_PRESETS;
+export interface VibPrefs { left: VibPreset; right: VibPreset; urgent: VibPreset; other: VibPreset }
+export const DEFAULT_VIB: VibPrefs = { left: "two_short", right: "three_short", urgent: "one_long", other: "two_long" };
+
+/** Pattern for vibration-only mode, or null for no vibration (aware level stays silent to avoid fatigue). */
+export function vibOnlyPattern(e: AlertEvent, prefs: VibPrefs = DEFAULT_VIB): readonly number[] | null {
+  switch (e.kind) {
+    case "vehicle_urgent": return VIB_PRESETS[prefs.urgent];
+    case "vehicle_warn":
+    case "pedestrian_ahead":
+      return VIB_PRESETS[e.side === "left" ? prefs.left : e.side === "right" ? prefs.right : prefs.other];
+    case "bus_arriving": case "place": return HAPTICS.place;
+    default: return null;
+  }
+}

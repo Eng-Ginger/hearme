@@ -3,7 +3,7 @@
   --fg: #fff; --bg: #000; --accent: #ffd400; --warn: #ff9f0a; --urgent: #ff3b30; --bus: #32d4ff;
   box-sizing: border-box; display: flex; flex-direction: column; gap: 14px;
   width: 100%; height: 100%; padding: 18px 16px 14px; background: var(--bg); color: var(--fg);
-  font-family: "Segoe UI", "Noto Sans Arabic", Tahoma, system-ui, sans-serif; overflow: hidden;
+  font-family: "Segoe UI", "Noto Sans Arabic", "Noto Nastaliq Urdu", "Noto Sans Devanagari", Tahoma, system-ui, sans-serif; overflow-y: auto;
 }
 .hm-phone *, .hm-phone *::before { box-sizing: border-box; }
 .hm-top { display: flex; align-items: center; justify-content: space-between; }
@@ -27,7 +27,7 @@
 @keyframes hm-pulse { 50% { background: #7a0a00; } }
 .hm-alert-cap { font-size: 15px; font-weight: 700; text-transform: uppercase; opacity: 0.8; letter-spacing: 1px; }
 .hm-alert-text { font-size: 27px; font-weight: 800; line-height: 1.2; margin-top: 6px; }
-.hm-history { flex: 1; min-height: 0; overflow: hidden; }
+.hm-history { flex: 1 0 auto; min-height: 60px; }
 .hm-history h2 { margin: 0 0 6px; font-size: 16px; text-transform: uppercase; letter-spacing: 1px; color: var(--accent); }
 .hm-history ul { list-style: none; margin: 0; padding: 0; }
 .hm-history li { font-size: 17px; padding: 7px 0; border-bottom: 1px solid #333; }
@@ -48,3 +48,11 @@
 .hm-cross:focus-visible, .hm-toggle input:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
 .hm-twstat { flex-basis: 100%; font-size: 14px; opacity: .85; }
 .hm-twstat.on { color: #7dff9a; opacity: 1; }
+.hm-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.hm-lang:focus-visible, .hm-vib summary:focus-visible, .hm-vib select:focus-visible, .hm-vib button:focus-visible { outline: 4px solid #fff; outline-offset: 2px; }
+.hm-novoice { border: 2px dashed var(--warn); border-radius: 12px; padding: 6px 10px; font-size: 15px; font-weight: 700; color: var(--warn); }
+.hm-vib summary { font-size: 16px; font-weight: 700; cursor: pointer; color: var(--accent); }
+.hm-vib-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 6px; font-size: 15px; }
+.hm-vib select { font: inherit; font-size: 15px; background: #111; color: #fff; border: 1px solid #555; border-radius: 8px; padding: 4px 6px; }
+.hm-vib button { font: inherit; font-size: 14px; font-weight: 700; background: #222; color: #fff; border: 1px solid #555; border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+.hm-phone.embedded .hm-twoway, .hm-phone.embedded .hm-vib { font-size: 13px; }

@@ -215,14 +215,9 @@ export default function App() {
                       type="button"
                       className="rank-item"
                       aria-current={focus?.cellId === t.cell_id ? "true" : undefined}
-                      aria-label={`Rank ${t.rank}: ${t.intervention} near ${t.nearest_poi}, ${Math.round(
-                        t.distance_m,
-                      )} metres away, ${t.fast_passes} fast passes, ${t.urgent_alerts} urgent alerts, score ${t.score.toFixed(
-                        1,
-                      )}. Show on map.`}
                       onClick={() => setFocus({ lat: t.lat, lon: t.lon, cellId: t.cell_id, nonce: Date.now() })}
                     >
-                      <span className="rank-no">{t.rank}</span>
+                      <span className="sr-only">Rank </span><span className="rank-no">{t.rank}</span>
                       <span className="rank-body">
                         <span className="rank-title">
                           {t.nearest_poi}
@@ -232,6 +227,7 @@ export default function App() {
                         <span className="rank-nums small">
                           {t.fast_passes} fast · {t.urgent_alerts} urgent
                         </span>
+                        <span className="sr-only">. Score {t.score.toFixed(1)}. Show on map.</span>
                       </span>
                       <span className="rank-score">
                         <span className="tiny muted">score</span>

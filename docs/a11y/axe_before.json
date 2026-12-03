@@ -1,0 +1,126 @@
+[
+ {
+  "page": "Lab (landing)",
+  "path": "/",
+  "critical": 0,
+  "serious": 1,
+  "moderate": 0,
+  "minor": 0,
+  "violations": [
+   {
+    "id": "label-content-name-mismatch",
+    "impact": "serious",
+    "nodes": 1,
+    "help": "Elements must have their visible text as part of their accessible name",
+    "targets": [
+     ".hm-listen"
+    ]
+   }
+  ]
+ },
+ {
+  "page": "Lab (running)",
+  "path": "/?autostart=1",
+  "critical": 0,
+  "serious": 1,
+  "moderate": 0,
+  "minor": 0,
+  "violations": [
+   {
+    "id": "label-content-name-mismatch",
+    "impact": "serious",
+    "nodes": 1,
+    "help": "Elements must have their visible text as part of their accessible name",
+    "targets": [
+     ".hm-listen"
+    ]
+   }
+  ]
+ },
+ {
+  "page": "Lab (two-way scenario)",
+  "path": "/?scenario=twoway&autostart=1",
+  "critical": 0,
+  "serious": 1,
+  "moderate": 0,
+  "minor": 0,
+  "violations": [
+   {
+    "id": "label-content-name-mismatch",
+    "impact": "serious",
+    "nodes": 1,
+    "help": "Elements must have their visible text as part of their accessible name",
+    "targets": [
+     ".hm-listen"
+    ]
+   }
+  ]
+ },
+ {
+  "page": "60-second tour",
+  "path": "/?tour=1",
+  "critical": 0,
+  "serious": 0,
+  "moderate": 0,
+  "minor": 0,
+  "violations": []
+ },
+ {
+  "page": "Phone app",
+  "path": "/phone.html",
+  "critical": 0,
+  "serious": 1,
+  "moderate": 0,
+  "minor": 0,
+  "violations": [
+   {
+    "id": "label-content-name-mismatch",
+    "impact": "serious",
+    "nodes": 1,
+    "help": "Elements must have their visible text as part of their accessible name",
+    "targets": [
+     ".hm-listen"
+    ]
+   }
+  ]
+ },
+ {
+  "page": "City dashboard",
+  "path": "/dashboard/",
+  "critical": 0,
+  "serious": 10,
+  "moderate": 0,
+  "minor": 0,
+  "violations": [
+   {
+    "id": "label-content-name-mismatch",
+    "impact": "serious",
+    "nodes": 10,
+    "help": "Elements must have their visible text as part of their accessible name",
+    "targets": [
+     "li:nth-child(1) > button",
+     "li:nth-child(2) > button",
+     "li:nth-child(3) > button"
+    ]
+   }
+  ]
+ },
+ {
+  "page": "Impact calculator",
+  "path": "/impact.html",
+  "critical": 0,
+  "serious": 0,
+  "moderate": 0,
+  "minor": 0,
+  "violations": []
+ },
+ {
+  "page": "Credits",
+  "path": "/credits.html",
+  "critical": 0,
+  "serious": 0,
+  "moderate": 0,
+  "minor": 0,
+  "violations": []
+ }
+]

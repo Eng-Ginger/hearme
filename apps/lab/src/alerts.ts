@@ -1,5 +1,5 @@
 // Routes receiver events to the user: spatial earcon, speech, wristband haptics, captions.
-import { hapticFor, type AlertEvent } from "@hearme/receiver-core";
+import { hapticFor, vibOnlyPattern, type AlertEvent } from "@hearme/receiver-core";
 import { engine } from "./sim/engine";
 import { audio, speech, type EarconKind } from "./audio/audio";
 import { store } from "./state/store";
@@ -22,6 +22,18 @@ export function installAlertRouting() {
     if (e.kind !== "alert" || e.muted) return;
     const a = e.alert;
     const ui = store.get();
+    const level0 = a.kind === "vehicle_urgent" ? 3 : a.kind === "vehicle_warn" ? 2 : a.kind === "bus_arriving" ? 2 : 1;
+    if (ui.vibOnly) {
+      // vibration-only (deaf-blind) mode: no sound; side and urgency by pattern (left 2 short, right 3 short, urgent 1 long)
+      const pat = vibOnlyPattern(a);
+      if (pat) {
+        const what = a.kind === "vehicle_urgent" ? "Urgent: 1 long" : a.side === "left" ? "Left: 2 short" : a.side === "right" ? "Right: 3 short" : LABEL[a.kind];
+        for (const fn of hapticSubs) fn(pat, what, level0);
+        store.set({ spoken: "📳 " + what + " (" + a.text_en + ")", spokenAt: performance.now() });
+      }
+      if (a.kind.startsWith("vehicle")) store.set({ edgeFlash: { side: a.side, level: level0, at: performance.now() } });
+      return;
+    }
     audio.earcon(EARCON[a.kind], e.bearing);
     const level = a.kind === "vehicle_urgent" ? 3 : a.kind === "vehicle_warn" ? 2 : a.kind === "bus_arriving" ? 2 : 1;
     // aware = haptic only (no speech), to avoid alert fatigue
