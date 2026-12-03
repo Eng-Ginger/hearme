@@ -62,12 +62,13 @@ static int set_cfg(hm_rx_config_t *c, const char *name, const char *val) {
     F(hysteresis_s) F(hold_s) F(min_approach_mps) F(moving_mps) F(alert_repeat_s) F(bus_announce_dist_m)
     F(infra_announce_dist_m) F(infra_reannounce_s) F(pass_k) F(vehicle_gps_acc_m) F(pedestrian_gps_acc_m)
     F(road_width_m) F(walk_speed_mps) F(crossing_margin_s) F(hysteresis_m) F(warn_hold_s) F(tx_ref_offset_db)
-    F(ped_alert_dist_m) F(ped_near_m) F(ped_rearm_dist_m) F(ped_realert_s)
+    F(stopped_hold_s) F(ped_alert_dist_m) F(ped_near_m) F(ped_rearm_dist_m) F(ped_realert_s)
 #undef F
     if (!strcmp(name, "require_mac")) { c->require_mac = v != 0; return 1; }
     if (!strcmp(name, "use_position")) { c->use_position = v != 0; return 1; }
     if (!strcmp(name, "max_tracks")) { c->max_tracks = (int)v; return 1; }
     if (!strcmp(name, "priority_admit")) { c->priority_admit = v != 0; return 1; }
+    if (!strcmp(name, "near_hold")) { c->near_hold = v != 0; return 1; }
     if (!strcmp(name, "rider_mode")) { c->rider_mode = v != 0; return 1; }
     return 0;
 }

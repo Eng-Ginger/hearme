@@ -17,6 +17,8 @@ export interface Config {
   vehicle_gps_acc_m: number; pedestrian_gps_acc_m: number; aware_dist_m: number;
   warn_ttr_s: number; urgent_ttr_s: number; road_width_m: number; walk_speed_mps: number; crossing_margin_s: number;
   urgent_dist_m: number; hysteresis_s: number; hysteresis_m: number; hold_s: number; warn_hold_s: number;
+  /** v1.2 near hold (GPS): a WARN vehicle within the pass radius (+hysteresis_m) stays WARN while moving there or stopped (<= stopped_hold_s). */
+  near_hold: boolean; stopped_hold_s: number;
   min_approach_mps: number; moving_mps: number; alert_repeat_s: number; bus_announce_dist_m: number;
   infra_announce_dist_m: number; infra_reannounce_s: number; require_mac: boolean; use_position: boolean;
   fleet_key: Uint8Array | null; max_tracks: number;
@@ -34,7 +36,7 @@ export const DEFAULT_CONFIG: Config = {
   stale_s: 2.5, forget_s: 30.0, danger_radius_m: 3.0, pass_radius_m: 8.0, pass_k: 0.5,
   vehicle_gps_acc_m: 4.0, pedestrian_gps_acc_m: 4.0, aware_dist_m: 35.0,
   warn_ttr_s: 6.0, urgent_ttr_s: 3.0, road_width_m: 7.0, walk_speed_mps: 1.0, crossing_margin_s: 2.0,
-  urgent_dist_m: 6.0, hysteresis_s: 1.0, hysteresis_m: 2.0, hold_s: 1.5, warn_hold_s: 2.0,
+  urgent_dist_m: 6.0, hysteresis_s: 1.0, hysteresis_m: 2.0, hold_s: 1.5, warn_hold_s: 2.0, near_hold: true, stopped_hold_s: 20.0,
   min_approach_mps: 0.8, moving_mps: 0.5, alert_repeat_s: 4.0, bus_announce_dist_m: 30.0,
   infra_announce_dist_m: 12.0, infra_reannounce_s: 120.0, require_mac: false, use_position: true,
   fleet_key: null, max_tracks: 32, tx_ref_offset_db: -60.0, priority_admit: false,
@@ -56,7 +58,7 @@ export interface AlertEvent {
 
 export interface Track {
   id: string; type: BeaconType; first_t: number; last_t: number; packets: number;
-  rssi_ema: number; dist: number; rate: number; level: Level; lower_since: number; warn_since: number;
+  rssi_ema: number; dist: number; rate: number; level: Level; lower_since: number; warn_since: number; stopped_since: number;
   last_alert_t: number[]; announced: boolean; last_announce_t: number; pkt: Packet; verified: boolean;
   side: Side; ttr: number | null; geo_dist: number | null;
   /** 1 m reference from the beacon's TX Power Level; null = cfg.tx_power_1m. */
@@ -95,10 +97,10 @@ const SIDE_AR: Record<Side, string> = { left: "من يسارك", right: "من ي
 const DOOR_EN: Record<string, string> = { front: "front", middle: "middle", rear: "rear", unknown: "" };
 const DOOR_AR: Record<string, string> = { front: "الأمامي", middle: "الأوسط", rear: "الخلفي", unknown: "" };
 const BUS_SIDE_EN: Record<Side, string> = { left: "on your left", right: "on your right", ahead: "ahead", behind: "behind you", unknown: "" };
-export const PED_EN = "Pedestrian with low vision crossing ahead, slow down";
-export const PED_AR = "شخص ضعيف البصر يعبر أمامك، خفّف السرعة";
-const PED_EN_PLAIN = "Pedestrian crossing ahead, slow down";
-const PED_AR_PLAIN = "شخص يعبر أمامك، خفّف السرعة";
+export const PED_EN = "Pedestrian with low vision crossing ahead. Slow down and give way.";
+export const PED_AR = "شخص ضعيف البصر يعبر أمامك. خفّف السرعة وأفسح له الطريق.";
+const PED_EN_PLAIN = "Pedestrian crossing ahead. Slow down and give way.";
+const PED_AR_PLAIN = "شخص يعبر أمامك. خفّف السرعة وأفسح له الطريق.";
 const PLACE_EN: Record<string, string> = { bus_stop: "Bus stop", crossing: "Crossing", school_zone: "School zone" };
 const PLACE_AR: Record<string, string> = { bus_stop: "موقف حافلات", crossing: "معبر مشاة", school_zone: "منطقة مدرسية" };
 
@@ -197,7 +199,7 @@ export class Receiver {
       if (this.tracks.size >= cfg.max_tracks && !(cfg.priority_admit ? this.evictPriority(t, rssi, p, p1m) : this.evictFor(rssi, p1m))) return [];
       tr = {
         id: p.rolling_id, type: p.type, first_t: t, last_t: t, packets: 0, rssi_ema: rssi,
-        dist: rssiToDistance(rssi, cfg, p1m), rate: 0.0, level: IGNORE, lower_since: -1.0, warn_since: -1.0,
+        dist: rssiToDistance(rssi, cfg, p1m), rate: 0.0, level: IGNORE, lower_since: -1.0, warn_since: -1.0, stopped_since: -1.0,
         last_alert_t: [-1e9, -1e9, -1e9, -1e9], announced: false, last_announce_t: -1e9, pkt: p,
         verified, side: "unknown", ttr: null, geo_dist: null, p1m,
       };
@@ -256,7 +258,7 @@ export class Receiver {
     if (INFRA_TYPES.has(p.type) || p.type === "pedestrian") return [IGNORE, 0, -dist0];
     const tmp: Track = {
       id: p.rolling_id, type: p.type, first_t: t, last_t: t, packets: 1, rssi_ema: rssi, dist: dist0, rate: 0.0,
-      level: IGNORE, lower_since: -1.0, warn_since: -1.0, last_alert_t: [-1e9, -1e9, -1e9, -1e9], announced: false,
+      level: IGNORE, lower_since: -1.0, warn_since: -1.0, stopped_since: -1.0, last_alert_t: [-1e9, -1e9, -1e9, -1e9], announced: false,
       last_announce_t: -1e9, pkt: p, verified: false, side: "unknown", ttr: null, geo_dist: null, p1m,
     };
     const [dist, ttr, , approaching, moving] = this.geometry(tmp);
@@ -371,6 +373,12 @@ export class Receiver {
     // minimum warn hold: a raised WARN does not drop out while the vehicle is still closing
     // (time to closest approach > 0) or within warn_hold_s of being raised
     if (tr.level >= WARN && stay < WARN && moving && (closing || t - tr.warn_since < cfg.warn_hold_s)) stay = WARN;
+    // near hold (v1.2): slowed or stopped vehicles near the pedestrian stay at WARN until beyond the radius
+    if (moving) tr.stopped_since = -1.0;
+    else if (tr.stopped_since < 0.0) tr.stopped_since = t;
+    const geo = cfg.use_position && p.lat_e7 !== null && p.lon_e7 !== null && p.gps_valid && this.pose !== null;
+    if (cfg.near_hold && geo && tr.level >= WARN && stay < WARN && dist <= this.passRadius() + cfg.hysteresis_m &&
+        (moving || t - tr.stopped_since < cfg.stopped_hold_s)) stay = WARN;
     // a bus braking (into a stop) is expected, not a threat: cap at aware
     if (p.type === "bus" && p.braking) { enter = Math.min(enter, AWARE) as Level; stay = Math.min(stay, AWARE) as Level; }
     if (enter > tr.level) {

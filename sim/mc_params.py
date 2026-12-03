@@ -75,6 +75,7 @@ TWO_WAY = dict(
     slow_mps=10.0 / 3.6,    # ASSUMPTION: warned riders slow to 10 km/h
     stop_line_m=2.5,        # "slow_yield": a slowed rider gives way - stops 2.5 m before the crossing while the
                             # pedestrian waits at the kerb or is on the road, then goes on at 10 km/h
+    give_way_wait_s=4.0,    # ASSUMPTION: a stopped rider waits this long for a pedestrian who stays at the kerb
 )
 
 SEED = 20270101                      # base seed; every attempt derives its own SeedSequence from it

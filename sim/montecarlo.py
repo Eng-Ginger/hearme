@@ -140,6 +140,10 @@ def simulate(cond: str, idx: int, base_seed: int, ov: dict) -> dict:
         sgn = np.sign(vx)
         alert_t = np.full(n, np.nan)
         heard = rtw.random(n) < TWO_WAY["detect_p"]
+        # which warned riders give way: all ("slow_yield"), none ("slow"), or half at random ("mixed")
+        yields = rtw.random(n) < {"slow_yield": 1.0, "mixed": 0.5}.get(tw, 0.0)
+        stop_t = np.full(n, np.nan)        # when a giving-way rider stopped at the line
+        released = np.zeros(n, dtype=bool)  # gave up waiting for a pedestrian who stayed at the kerb
         tw_state = {"t": t_s, "xa": xcur, "xn": xcur, "spd": spd}
 
         def x_at(i, tq):
@@ -225,9 +229,13 @@ def simulate(cond: str, idx: int, base_seed: int, ov: dict) -> dict:
             braking = ~np.isnan(alert_t) & (t >= alert_t + TWO_WAY["react_s"])
             spd = np.where(braking & (spd > TWO_WAY["slow_mps"]),
                            np.maximum(TWO_WAY["slow_mps"], spd - TWO_WAY["decel_mps2"] * dt), spd)
-            if tw == "slow_yield":
+            if tw in ("slow_yield", "mixed"):
                 gap = np.abs(xcur) - TWO_WAY["stop_line_m"]
-                hold = braking & appr & (gap >= 0) & on_road & (gap - spd * dt <= 0)
+                # a stopped rider waits at most give_way_wait_s for a pedestrian still at the kerb, then goes on
+                if state == "wait":
+                    released |= ~np.isnan(stop_t) & (t - stop_t >= TWO_WAY["give_way_wait_s"])
+                hold = yields & ~released & braking & appr & (gap >= 0) & on_road & (gap - spd * dt <= 0)
+                stop_t = np.where(hold & np.isnan(stop_t), t, stop_t)
                 xn = np.where(hold, -sgn * TWO_WAY["stop_line_m"], xcur + sgn * spd * dt)
                 spd = np.where(hold, 0.0, np.where(braking & (spd == 0.0), TWO_WAY["slow_mps"], spd))
             else:

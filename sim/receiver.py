@@ -51,6 +51,11 @@ class Config:
     hysteresis_m: float = 2.0       # exit distance thresholds are this much looser (metres)
     hold_s: float = 1.5             # lower level must persist this long before downgrade
     warn_hold_s: float = 2.0        # a WARN/URGENT is held at least this long after it is raised
+    # v1.2 near hold (GPS mode): a vehicle already at WARN that is within the pass radius (+ hysteresis_m)
+    # keeps at least WARN while it moves there (approaching, slowed down, or just past its closest point)
+    # or stands there (giving way, at most stopped_hold_s); it clears once it is beyond that radius.
+    near_hold: bool = True
+    stopped_hold_s: float = 20.0
     min_approach_mps: float = 0.8   # RSSI-only: closing speed needed to count as approaching
     moving_mps: float = 0.5         # below this a vehicle is "parked"
     alert_repeat_s: float = 4.0     # unused since v1.1 (every re-escalation alerts); kept for config compatibility
@@ -98,6 +103,7 @@ class Track:
     level: int = IGNORE
     lower_since: float = -1.0
     warn_since: float = -1.0        # when the track last rose to WARN or above
+    stopped_since: float = -1.0     # when the vehicle last stopped (speed < moving_mps), -1 = moving
     last_alert_t: List[float] = field(default_factory=lambda: [-1e9] * 4)
     announced: bool = False
     last_announce_t: float = -1e9
@@ -150,10 +156,10 @@ DOOR_EN = {"front": "front", "middle": "middle", "rear": "rear", "unknown": ""}
 DOOR_AR = {"front": "الأمامي", "middle": "الأوسط", "rear": "الخلفي", "unknown": ""}
 BUS_SIDE_EN = {"left": "on your left", "right": "on your right", "ahead": "ahead", "behind": "behind you",
                "unknown": ""}
-PED_EN = "Pedestrian with low vision crossing ahead, slow down"
-PED_AR = "شخص ضعيف البصر يعبر أمامك، خفّف السرعة"
-PED_EN_PLAIN = "Pedestrian crossing ahead, slow down"
-PED_AR_PLAIN = "شخص يعبر أمامك، خفّف السرعة"
+PED_EN = "Pedestrian with low vision crossing ahead. Slow down and give way."
+PED_AR = "شخص ضعيف البصر يعبر أمامك. خفّف السرعة وأفسح له الطريق."
+PED_EN_PLAIN = "Pedestrian crossing ahead. Slow down and give way."
+PED_AR_PLAIN = "شخص يعبر أمامك. خفّف السرعة وأفسح له الطريق."
 PLACE_EN = {"bus_stop": "Bus stop", "crossing": "Crossing", "school_zone": "School zone"}
 PLACE_AR = {"bus_stop": "موقف حافلات", "crossing": "معبر مشاة", "school_zone": "منطقة مدرسية"}
 
@@ -465,6 +471,16 @@ class Receiver:
         # minimum warn hold: a raised WARN does not drop out while the vehicle is still closing
         # (time to closest approach > 0) or within warn_hold_s of being raised
         if tr.level >= WARN and stay < WARN and moving and (closing or t - tr.warn_since < cfg.warn_hold_s):
+            stay = WARN
+        # near hold (v1.2): slowed or stopped vehicles near the pedestrian stay at WARN until beyond the radius
+        if moving:
+            tr.stopped_since = -1.0
+        elif tr.stopped_since < 0.0:
+            tr.stopped_since = t
+        geo = cfg.use_position and p.has_position and p.gps_valid and self.pose is not None
+        if (cfg.near_hold and geo and tr.level >= WARN and stay < WARN
+                and dist <= self.pass_radius() + cfg.hysteresis_m
+                and (moving or t - tr.stopped_since < cfg.stopped_hold_s)):
             stay = WARN
         if p.type == "bus" and p.braking:
             # a bus braking (into a stop) is expected, not a threat: cap at aware

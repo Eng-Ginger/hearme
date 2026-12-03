@@ -9,58 +9,100 @@
     1.917047311437806
    ],
    "share_ge3": 0.9955,
-   "wait_mean_s": 7.884400000000005,
-   "false_alarms_per_attempt": 0.036
+   "wait_mean_s": 9.12670000000001,
+   "false_alarms_per_attempt": 0.0325,
+   "forced_share": 0.0,
+   "share_ge3_ci": [
+    0.9914694867397248,
+    0.9976307193746404
+   ]
   },
   "slow": {
    "n": 2000,
-   "conflicts": 38,
-   "conflicts_per_1000": 19.0,
+   "conflicts": 16,
+   "conflicts_per_1000": 8.0,
    "conflicts_per_1000_ci": [
-    13.873784884096724,
-    25.970414629506447
+    4.930296834729117,
+    12.956077719725686
    ],
    "share_ge3": 0.9975,
-   "wait_mean_s": 12.132700000000034,
-   "false_alarms_per_attempt": 0.036
+   "wait_mean_s": 17.318950000000047,
+   "false_alarms_per_attempt": 0.0375,
+   "forced_share": 0.014,
+   "share_ge3_ci": [
+    0.9941608466467685,
+    0.9989316912783509
+   ]
   },
   "slow_yield": {
    "n": 2000,
-   "conflicts": 0,
-   "conflicts_per_1000": 0.0,
+   "conflicts": 4,
+   "conflicts_per_1000": 2.0,
    "conflicts_per_1000_ci": [
-    1.0842021724855044e-16,
-    1.917047311437806
+    0.7780273016502527,
+    5.131351820541802
    ],
    "share_ge3": 0.9985,
-   "wait_mean_s": 11.034600000000026,
-   "false_alarms_per_attempt": 0.034
+   "wait_mean_s": 22.489600000000028,
+   "false_alarms_per_attempt": 0.0345,
+   "forced_share": 0.051,
+   "share_ge3_ci": [
+    0.9955989674101707,
+    0.9994897364203258
+   ]
+  },
+  "mixed": {
+   "n": 2000,
+   "conflicts": 15,
+   "conflicts_per_1000": 7.5,
+   "conflicts_per_1000_ci": [
+    4.5503774182182735,
+    12.337914183547964
+   ],
+   "share_ge3": 0.998,
+   "wait_mean_s": 19.93965000000004,
+   "false_alarms_per_attempt": 0.039,
+   "forced_share": 0.033,
+   "share_ge3_ci": [
+    0.9948686481794582,
+    0.9992219726983498
+   ]
   }
  },
  "phone_calibrated_radio": {
   "off": {
    "n": 2000,
-   "conflicts": 23,
-   "conflicts_per_1000": 11.5,
+   "conflicts": 20,
+   "conflicts_per_1000": 10.0,
    "conflicts_per_1000_ci": [
-    7.675227262023816,
-    17.19772796125092
+    6.482767854698918,
+    15.395938510510133
    ],
    "share_ge3": 0.9805,
-   "wait_mean_s": 6.814850000000001,
-   "false_alarms_per_attempt": 0.02
+   "wait_mean_s": 7.913650000000004,
+   "false_alarms_per_attempt": 0.021,
+   "forced_share": 0.0,
+   "share_ge3_ci": [
+    0.9734549738476003,
+    0.985702743686108
+   ]
   },
   "slow": {
    "n": 2000,
-   "conflicts": 31,
-   "conflicts_per_1000": 15.5,
+   "conflicts": 10,
+   "conflicts_per_1000": 5.0,
    "conflicts_per_1000_ci": [
-    10.940972903886667,
-    21.91664594089657
+    2.7181808458108105,
+    9.179695992512617
    ],
-   "share_ge3": 0.9945,
-   "wait_mean_s": 10.526700000000025,
-   "false_alarms_per_attempt": 0.0235
+   "share_ge3": 0.995,
+   "wait_mean_s": 15.355150000000044,
+   "false_alarms_per_attempt": 0.0215,
+   "forced_share": 0.009,
+   "share_ge3_ci": [
+    0.9908203040074873,
+    0.9972818191541891
+   ]
   },
   "slow_yield": {
    "n": 2000,
@@ -70,9 +112,31 @@
     0.5102635796742397,
     4.401032589829253
    ],
-   "share_ge3": 0.9945,
-   "wait_mean_s": 9.567150000000018,
-   "false_alarms_per_attempt": 0.0225
+   "share_ge3": 0.995,
+   "wait_mean_s": 19.994300000000038,
+   "false_alarms_per_attempt": 0.025,
+   "forced_share": 0.033,
+   "share_ge3_ci": [
+    0.9908203040074873,
+    0.9972818191541891
+   ]
+  },
+  "mixed": {
+   "n": 2000,
+   "conflicts": 13,
+   "conflicts_per_1000": 6.5,
+   "conflicts_per_1000_ci": [
+    3.802596478352303,
+    11.089529218036812
+   ],
+   "share_ge3": 0.995,
+   "wait_mean_s": 17.523900000000044,
+   "false_alarms_per_attempt": 0.026,
+   "forced_share": 0.0215,
+   "share_ge3_ci": [
+    0.9908203040074873,
+    0.9972818191541891
+   ]
   }
  },
  "meta": {
@@ -86,7 +150,8 @@
    "react_s": 1.0,
    "decel_mps2": 1.5,
    "slow_mps": 2.7777777777777777,
-   "stop_line_m": 2.5
+   "stop_line_m": 2.5,
+   "give_way_wait_s": 4.0
   },
   "calibrated_radio": {
    "tx_power_1m_dbm": -68.9,
@@ -94,6 +159,6 @@
    "shadowing_sigma_db": 4.2,
    "fast_fading_sigma_db": 0.0
   },
-  "runtime_s": 63.0
+  "runtime_s": 103.6
  }
 }

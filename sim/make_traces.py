@@ -155,6 +155,10 @@ def scenarios():
     yield build("two_way_off_by_default", [Vehicle("pedestrian", (-90, -4.5), 90, 6.0, secret=b"ped-crossing")],
                 20, 17, body_db=4.0,
                 description="A pedestrian's own receiver (rider_mode off) ignores pedestrian beacons: no events.")
+    # v1.2 near hold: a rider slows and stops 2.5 m before the crossing (giving way): WARN must not drop
+    yield build("stopped_at_crossing", [Vehicle("e_bike", (-62, -1.75), 90, 6.5, secret=b"giveway", stop_at_m=59.5, decel=1.5)],
+                24, 18,
+                description="Rider slows and stops 2.5 m before the crossing: the warning stays (near hold), no drop and re-alert.")
     yield build("tx_power_level", [Vehicle("e_scooter", (70, 1.75), 270, 6.0, secret=b"txp")], 16, 13,
                 config={"use_position": False}, gps=False, tx=4,
                 description="Beacon advertises TX Power Level +4 dBm: 1 m reference = 4 - 60 = -56 dBm instead of -50.")

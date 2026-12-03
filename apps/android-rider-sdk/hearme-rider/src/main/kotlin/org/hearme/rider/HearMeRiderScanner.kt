@@ -16,8 +16,8 @@ import java.util.Locale
 
 /**
  * Two-way warning, rider side (opt-in, SPEC v1.3). Scans for HearMe packets while the rider app runs:
- *  - pedestrian beacons -> [PedestrianAlerter] -> voice ("Pedestrian with low vision crossing ahead,
- *    slow down") + vibration (two long pulses), at most once per approach;
+ *  - pedestrian beacons -> [PedestrianAlerter] -> voice ("Pedestrian with low vision crossing ahead.
+ *    Slow down and give way.") + vibration (two long pulses), at most once per approach;
  *  - vehicle beacons -> neighbour count -> [HearMeBeacon.setNeighbourCount] (adaptive rate at busy junctions).
  * Alerts are suppressed while the rider is slower than [minRiderSpeedMps] (stopped riders are not nagged).
  * Needs BLUETOOTH_SCAN (Android 12+) or location permission (older), granted by the host app.

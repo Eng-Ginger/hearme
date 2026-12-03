@@ -63,6 +63,8 @@ typedef struct {
     size_t fleet_key_len;
     int    max_tracks;           /* 32 (clamped to 1..HM_RX_MAX_TRACKS) */
     double tx_ref_offset_db;     /* -60.0 1 m RSSI = advertised TX Power Level (AD 0x0A) + this */
+    int    near_hold;            /* 1: v1.2 - WARN vehicle within pass radius + hysteresis_m stays WARN while moving/stopped there */
+    double stopped_hold_s;       /* 20.0 longest hold for a stopped vehicle */
     int    priority_admit;       /* 0: busy junction - admit/evict by (level, approaching, -ttr | -dist) */
     int    rider_mode;           /* 0: two-way warning - a rider's receiver alerts for pedestrian beacons */
     double ped_alert_dist_m;     /* 40.0 */
@@ -98,6 +100,7 @@ typedef struct {
     int      level;
     double   lower_since;
     double   warn_since;           /* when the track last rose to WARN or above */
+    double   stopped_since;        /* when the vehicle last stopped, -1 = moving */
     double   last_alert_t[4];
     int      announced;
     double   last_announce_t;

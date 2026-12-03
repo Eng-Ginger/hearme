@@ -5,7 +5,8 @@ Same crossing, traffic, seeds and receiver as sim/montecarlo.py, HearMe GPS mode
   slow        - a rider whose phone hears the pedestrian's beacon within 40 m (90 %) brakes after 1 s
                 at 1.5 m/s^2 to 10 km/h, but does not yield
   slow_yield  - as slow, and the slowed rider gives way: stops 2.5 m before the crossing while the pedestrian
-                waits at the kerb or is on the road
+                is on the road, and waits up to 4 s for a pedestrian still at the kerb
+  mixed       - half of the warned riders give way, half only slow down
 Run for the default radio and for the radio calibrated from our real phone test.
 
 Run:  python sim/two_way.py [--n 2000]
@@ -22,7 +23,7 @@ from multiprocessing import Pool
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-MODES = ["off", "slow", "slow_yield"]
+MODES = ["off", "slow", "slow_yield", "mixed"]
 
 
 def _patch(cal):
@@ -51,7 +52,7 @@ def run(cal, n, workers):
     for m in MODES:
         s = mc.summarise(sorted(rows[m], key=lambda r: r["idx"]))
         out[m] = {k: s[k] for k in ("n", "conflicts", "conflicts_per_1000", "conflicts_per_1000_ci", "share_ge3",
-                                    "wait_mean_s", "false_alarms_per_attempt")}
+                                    "wait_mean_s", "false_alarms_per_attempt", "forced_share", "share_ge3_ci")}
     return out
 
 
@@ -73,7 +74,8 @@ def main():
     out = os.path.join(HERE, "..", "docs", "results")
     json.dump(res, open(os.path.join(out, "two_way.json"), "w", encoding="utf-8"), indent=1)
     lab = {"off": "Two-way off (riders never react)", "slow": "Two-way on: warned riders slow to 10 km/h",
-           "slow_yield": "Two-way on: slow to 10 km/h and give way (stop while the pedestrian waits or crosses)"}
+           "slow_yield": "Two-way on: slow down and give way (stop while the pedestrian is on the road; wait up to 4 s if still at the kerb)",
+           "mixed": "Two-way on: mixed, 50 % slow down only, 50 % give way"}
     L = ["# Two-way warning: close calls with and without (SIMULATED)", "",
          f"HearMe GPS mode, receiver v1.1, {a.n:,} crossings per row, same seeds as `sim/montecarlo.py`. "
          "Rider reaction = **ASSUMPTIONS**: the rider's phone hears the pedestrian's beacon within 40 m in 90 % of "
@@ -87,11 +89,9 @@ def main():
                  f"| {100 * c['share_ge3']:.1f}% |")
     L += ["", "A close call = a rider within 2 m of the pedestrian while the pedestrian is on the road (riders otherwise never yield).",
           "These numbers depend on the assumed rider reaction; no rider has been tested.", "",
-          "**Why slowing alone makes it worse in this model.** A rider slowed to 10 km/h spends longer right at the "
-          "crossing. Once it reaches its closest point, the pedestrian's receiver (with about 4 m of GPS error) treats it "
-          "as passed, drops the warning, and the simulated pedestrian steps out while the slow bike is still within 2 m. "
-          "Two-way only helps if the warned rider gives way. The rider alert text should therefore say what to do "
-          "(\"slow down and give way\"), and this must be tested with real riders before any claim is made."]
+          "**Receiver v1.2** (near hold: a slowed or stopped vehicle near the pedestrian keeps the warning until it is beyond "
+          "the pass radius). Before v1.2, slowing alone made close calls worse (15.5 vs 11.5 per 1,000, calibrated), "
+          "because the warning dropped while a slow bike was still at the crossing."]
     open(os.path.join(out, "two_way.md"), "w", encoding="utf-8").write("\n".join(L) + "\n")
     print("\n".join(L))
 

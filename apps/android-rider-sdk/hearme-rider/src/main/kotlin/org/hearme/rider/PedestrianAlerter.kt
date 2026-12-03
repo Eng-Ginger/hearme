@@ -91,9 +91,9 @@ class PedestrianAlerter(val cfg: Config = Config()) {
         vehiclesSeen.count { (id, seen) -> t - seen <= 3.0 && id != ownRollingIdHex }
 
     companion object {
-        const val TEXT_EN = "Pedestrian with low vision crossing ahead, slow down"
-        const val TEXT_AR = "شخص ضعيف البصر يعبر أمامك، خفّف السرعة"
-        const val TEXT_EN_PLAIN = "Pedestrian crossing ahead, slow down"
-        const val TEXT_AR_PLAIN = "شخص يعبر أمامك، خفّف السرعة"
+        const val TEXT_EN = "Pedestrian with low vision crossing ahead. Slow down and give way."
+        const val TEXT_AR = "شخص ضعيف البصر يعبر أمامك. خفّف السرعة وأفسح له الطريق."
+        const val TEXT_EN_PLAIN = "Pedestrian crossing ahead. Slow down and give way."
+        const val TEXT_AR_PLAIN = "شخص يعبر أمامك. خفّف السرعة وأفسح له الطريق."
     }
 }

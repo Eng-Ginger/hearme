@@ -65,6 +65,8 @@ void hm_rx_default_config(hm_rx_config_t *c) {
     c->fleet_key_len = 0;
     c->max_tracks = 32;
     c->priority_admit = 0;
+    c->near_hold = 1;
+    c->stopped_hold_s = 20.0;
     c->rider_mode = 0;
     c->ped_alert_dist_m = 40.0;
     c->ped_near_m = 15.0;
@@ -411,8 +413,8 @@ static void evaluate(hm_rx_track_t *tr, double t, evbuf_t *eb) {
                 tr->announced = 1; tr->last_announce_t = t; tr->level = HM_LVL_WARN;
                 e = ev_new(eb, tr, t, "pedestrian_ahead", HM_LVL_WARN, "ahead", 0, 0);
                 if (e) {
-                    snprintf(e->text_en, HM_RX_TEXT_LEN, "%s", low ? "Pedestrian with low vision crossing ahead, slow down" : "Pedestrian crossing ahead, slow down");
-                    snprintf(e->text_ar, HM_RX_TEXT_LEN, "%s", low ? "شخص ضعيف البصر يعبر أمامك، خفّف السرعة" : "شخص يعبر أمامك، خفّف السرعة");
+                    snprintf(e->text_en, HM_RX_TEXT_LEN, "%s", low ? "Pedestrian with low vision crossing ahead. Slow down and give way." : "Pedestrian crossing ahead. Slow down and give way.");
+                    snprintf(e->text_ar, HM_RX_TEXT_LEN, "%s", low ? "شخص ضعيف البصر يعبر أمامك. خفّف السرعة وأفسح له الطريق." : "شخص يعبر أمامك. خفّف السرعة وأفسح له الطريق.");
                 }
             }
         } else if (tr->dist > g_cfg.ped_rearm_dist_m) {
@@ -451,6 +453,13 @@ static void evaluate(hm_rx_track_t *tr, double t, evbuf_t *eb) {
      * (time to closest approach > 0) or within warn_hold_s of being raised */
     if (tr->level >= HM_LVL_WARN && stay < HM_LVL_WARN && g.moving &&
         (g.closing || t - tr->warn_since < g_cfg.warn_hold_s))
+        stay = HM_LVL_WARN;
+    /* near hold (v1.2): slowed or stopped vehicles near the pedestrian stay at WARN until beyond the radius */
+    if (g.moving) tr->stopped_since = -1.0;
+    else if (tr->stopped_since < 0.0) tr->stopped_since = t;
+    if (g_cfg.near_hold && g_cfg.use_position && tr->p_has_position && tr->p_gps_valid && g_have_pose &&
+        tr->level >= HM_LVL_WARN && stay < HM_LVL_WARN && g.dist <= hm_rx_pass_radius() + g_cfg.hysteresis_m &&
+        (g.moving || t - tr->stopped_since < g_cfg.stopped_hold_s))
         stay = HM_LVL_WARN;
     /* a bus braking (into a stop) is expected, not a threat: cap at aware */
     if (tr->p_type == HM_BUS && tr->p_braking) {
@@ -578,7 +587,7 @@ int hm_rx_process_payload_tx(double t, double rssi, const uint8_t *payload, size
         memcpy(tr->id, rid, 9); tr->type = p.type;
         tr->first_t = t; tr->last_t = t;
         tr->packets = 0;
-        tr->level = HM_LVL_IGNORE; tr->lower_since = -1.0; tr->warn_since = -1.0;
+        tr->level = HM_LVL_IGNORE; tr->lower_since = -1.0; tr->warn_since = -1.0; tr->stopped_since = -1.0;
         for (i = 0; i < 4; i++) tr->last_alert_t[i] = -1e9;
         tr->announced = 0; tr->last_announce_t = -1e9;
         tr->side = "unknown";

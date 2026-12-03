@@ -169,16 +169,33 @@ static void test_hysteresis_hold_then_downgrade(void) {
     TEST_ASSERT_NOT_NULL(tr);
     TEST_ASSERT_EQUAL_INT(HM_LVL_URGENT, tr->level);
     g_nev = 0;
-    /* vehicle turns north-west (moving away), stays 12 m away (outside the 10.8 m adaptive pass radius) */
-    t += 0.1; feed(t, HM_E_BIKE, RID_A, -12.0, 0.0, 3.0, 330.0, HM_TEST_FLEET_KEY);   /* lower_since = t */
+    /* vehicle turns north-west (moving away), 14 m away: outside the near-hold radius (10.8 m pass radius + 2 m) */
+    t += 0.1; feed(t, HM_E_BIKE, RID_A, -14.0, 0.0, 3.0, 330.0, HM_TEST_FLEET_KEY);   /* lower_since = t */
     {
         double t_lower = t;
-        while (t < t_lower + 1.4) { t += 0.1; feed(t, HM_E_BIKE, RID_A, -12.0, 0.0, 3.0, 330.0, HM_TEST_FLEET_KEY); }
+        while (t < t_lower + 1.4) { t += 0.1; feed(t, HM_E_BIKE, RID_A, -14.0, 0.0, 3.0, 330.0, HM_TEST_FLEET_KEY); }
         TEST_ASSERT_EQUAL_INT(HM_LVL_URGENT, tr->level);       /* held for < hold_s */
-        t = t_lower + 1.6; feed(t, HM_E_BIKE, RID_A, -12.0, 0.0, 3.0, 330.0, HM_TEST_FLEET_KEY);
+        t = t_lower + 1.6; feed(t, HM_E_BIKE, RID_A, -14.0, 0.0, 3.0, 330.0, HM_TEST_FLEET_KEY);
         TEST_ASSERT_EQUAL_INT(HM_LVL_AWARE, tr->level);        /* downgraded after hold_s */
     }
     TEST_ASSERT_EQUAL_INT(0, g_nev);                            /* downgrades never emit */
+}
+
+static void test_near_hold_slowed_and_stopped(void) {
+    /* v1.2 near hold: a WARN vehicle within pass radius + hysteresis_m keeps WARN while moving there or stopped
+     * (<= stopped_hold_s), even though its time to reach is long */
+    double t;
+    const hm_rx_track_t *tr;
+    rx_reset(0, 1);
+    t = approach_until(-12.0);
+    tr = find_track(RID_A);
+    TEST_ASSERT_NOT_NULL(tr);
+    TEST_ASSERT_TRUE(tr->level >= HM_LVL_WARN);
+    /* stops 9 m away (speed 0): would be IGNORE without the hold */
+    { double t0 = t; while (t < t0 + 10.0) { t += 0.1; feed(t, HM_E_BIKE, RID_A, -9.0, 0.0, 0.0, 90.0, HM_TEST_FLEET_KEY); } }
+    TEST_ASSERT_TRUE(tr->level >= HM_LVL_WARN);                 /* still held after 10 s stopped */
+    { double t0 = t; while (t < t0 + 12.0) { t += 0.1; feed(t, HM_E_BIKE, RID_A, -9.0, 0.0, 0.0, 90.0, HM_TEST_FLEET_KEY); } }
+    TEST_ASSERT_TRUE(tr->level < HM_LVL_WARN);                  /* released after stopped_hold_s (20 s) + hold_s */
 }
 
 static void test_hysteresis_band_keeps_level(void) {
@@ -279,6 +296,7 @@ int main(void) {
     RUN_TEST(test_receiver_rejects_garbage);
     RUN_TEST(test_escalation_aware_warn_urgent);
     RUN_TEST(test_hysteresis_hold_then_downgrade);
+    RUN_TEST(test_near_hold_slowed_and_stopped);
     RUN_TEST(test_hysteresis_band_keeps_level);
     RUN_TEST(test_stale_downgrade_and_forget);
     RUN_TEST(test_parked_vehicle_ignored);

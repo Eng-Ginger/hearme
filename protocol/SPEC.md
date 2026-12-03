@@ -279,8 +279,7 @@ an integrity check only: anyone can send this packet (see `docs/threats.md`, "tw
 (default OFF), and only while (a) the phone hears a `crossing` beacon within about 12 m, or (b) within
 60 s of the user pressing "I'm crossing". Otherwise it sends nothing. Same 10 Hz interval as vehicles.
 
-**Rider side (informative, receiver-core `rider_mode`).** A rider's app alerts ("Pedestrian with low
-vision crossing ahead, slow down", voice + vibration) when a pedestrian packet with `CROSSING_NOW` or
+**Rider side (informative, receiver-core `rider_mode`).** A rider's app alerts ("Pedestrian with low vision crossing ahead. Slow down and give way.", voice + vibration) when a pedestrian packet with `CROSSING_NOW` or
 `AT_CROSSING` is estimated within `ped_alert_dist_m` (40 m) by RSSI and closing, or within `ped_near_m`
 (15 m). Hysteresis: the same rolling ID alerts again only after its estimate went beyond
 `ped_rearm_dist_m` (60 m) and at least `ped_realert_s` (30 s) later. A pedestrian's own receiver
@@ -470,6 +469,14 @@ gender agreement for "fast/slow" and dual/plural forms for seconds). Example
 English output: *"Electric bike, fast, from your left, 3 seconds"*; speed words are
 "fast" at >= 5.5 m/s and "slow" below 2.5 m/s.
 
+### 8.3b Near hold (receiver v1.2)
+
+A slowed or stopped vehicle near the pedestrian is still a danger even if its time to reach is long. In GPS mode a
+track that has reached WARN keeps at least WARN while its distance is within `pass_radius + hysteresis_m`, as long
+as it is moving there or has been stopped for less than `stopped_hold_s`. It clears when the vehicle is beyond that
+radius (moving away / passed). Before v1.2 the warning could drop at the vehicle's closest point while a slow bike
+was still within 2 m (found in `docs/results/two_way.md`). Cross-language trace: `stopped_at_crossing`.
+
 ### 8.4 Fail-safe policy
 
 **Default: unverified packets still warn.** Missing a real vehicle is worse than an
@@ -506,6 +513,7 @@ clock. Verification status is kept per track and can be used to:
 | require_mac | false | fail-safe |
 | max_tracks | 32 | |
 | priority_admit | false | true at busy junctions: keep the most dangerous tracks (`docs/stress/stress_test.md`) |
+| near_hold / stopped_hold_s | true / 20 s | v1.2, GPS mode: a vehicle already at WARN that is within the pass radius + hysteresis_m stays at WARN while it moves there (approaching, slowed, or just past) or stands there (at most 20 s); it clears once beyond that radius |
 
 These values are prototype tuning against simulated traces, not validated with
 blind users; see `docs/limitations.md`.

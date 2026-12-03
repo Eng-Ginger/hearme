@@ -98,6 +98,13 @@ const STOP: Record<Extra, string> = { ur: "رکیے! ", hi: "रुकिए! ",
 const NEAR: Record<Extra, (v: string) => string> = { ur: (v) => `${v} قریب ہے`, hi: (v) => `${v} पास में है`, fr: (v) => `${v} à proximité` };
 const BUS: Record<Extra, (r: string) => string> = { ur: (r) => `بس ${r} آ رہی ہے`, hi: (r) => `बस ${r} आ रही है`, fr: (r) => `Le bus ${r} arrive` };
 
+// rider app: "Pedestrian with low vision crossing ahead. Slow down and give way."
+const PED: Record<Extra, string> = {
+  ur: "کم بینائی والا شخص آگے سڑک پار کر رہا ہے۔ رفتار کم کریں اور راستہ دیں۔",
+  hi: "आगे कम दृष्टि वाला व्यक्ति सड़क पार कर रहा है। धीमे चलें और रास्ता दें।",
+  fr: "Piéton malvoyant qui traverse devant. Ralentissez et cédez le passage.",
+};
+
 /** Alert text in the chosen language. */
 export function alertText(a: AlertEvent, lang: Lang): string {
   if (lang === "en") return a.text_en;
@@ -112,6 +119,7 @@ export function alertText(a: AlertEvent, lang: Lang): string {
     }
     case "bus_arriving": return BUS[l](/Bus (\S+)/.exec(a.text_en)?.[1] ?? "");
     case "place": return `${PLACE[l][a.type] ?? a.type}: ${a.text_en.split(": ").slice(1).join(": ")}`;
+    case "pedestrian_ahead": return PED[l];
     default: return a.text_en;
   }
 }
