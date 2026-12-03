@@ -52,13 +52,20 @@ with schemdraw.Drawing(show=False) as d:
     u1 = (elm.Ic(size=(3.4, 2.4), pins=[pin('VIN', 'L', 0.75), pin('EN', 'L', 0.25), pin('VOUT', 'R', 0.75),
                                         pin('GND', 'B', 0.5)])
           .theta(0).anchor('VIN').at((nB[0] + 2.0, 0))
-          .label('U1 buck to 5 V, 0.5 A\nVin rated above TVS clamp\n(LM5164-class 100 V IC;\nXL7015 80 V module: 12 V or bench only)',
+          .label('U1 buck to 5 V, 0.5 A\nVin rated above TVS clamp\n(LM5164-class 100 V IC, EN = ignition;\nXL7015 80 V module: 12 V or bench only)',
                  'top', fontsize=SMALL))
     d += u1
     d += elm.Line().at(nB).to(u1.VIN)
-    d += elm.Line().at(u1.EN).left(0.8)
-    d += elm.Line().up(u1.VIN[1] - u1.EN[1])
+    # EN switched by the ignition line (v1.2): ignition off -> EN low -> converter in shutdown (3 uA typ),
+    # MCU and GPS unpowered. R4/R5 divider: on above ~9 V (LM5164 EN/UVLO rising 1.5 V), EN abs. max = VIN.
+    d += elm.Line().at(u1.EN).left(0.6)
+    d += elm.Line().down(3.4)
+    nE = d.here
     d += elm.Dot()
+    d += elm.Resistor().at(nE).down(1.4).label('R5'+'\n'+'100k', 'bottom', fontsize=SMALL)
+    d += elm.Ground()
+    d += elm.Resistor().at(nE).left(3.0).label('R4 470k', 'bottom', fontsize=SMALL)
+    netlabel(d, 'IGN', 'left')
     d += elm.Ground().at(u1.GND)
     d += elm.Line().at(u1.VOUT).right(1.8)
     nC = d.here
@@ -138,7 +145,9 @@ with schemdraw.Drawing(show=False) as d:
              "3. D2 must match the pack: SMBJ58CA clamps near 93 V, so U1 needs a 100 V-class input (an 80 V module is NOT enough).\n"
              "4. For e-bikes without an ignition wire, a motion switch or the controller's 'key-on' line can drive IGN.\n"
              "5. GPS VCC from +3V3 keeps UART at 3.3 V logic; NEO-6M breakouts draw ~40-50 mA (approx.) while tracking.\n"
-             "6. Mount the module's PCB antenna away from metal frames; enclosure IP65 or better for outdoor use.")
+             "6. Mount the module's PCB antenna away from metal frames; enclosure IP65 or better for outdoor use.\n"
+             "7. v1.2: U1 EN is driven by IGN via R4/R5 (on above ~9 V). Ignition off = beacon fully off: only U1 shutdown\n"
+             "   current (LM5164: 3 uA typ, 15 uA max) + D2/C1 leakage from the pack. No firmware or GPS drain when parked.")
     d += elm.Label().at((-1.0, -19.5)).label(notes, 'right', fontsize=10, halign='left')
 
     d.save(os.path.join(HERE, 'vehicle_beacon.svg'))

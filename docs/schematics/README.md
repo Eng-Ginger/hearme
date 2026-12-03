@@ -51,6 +51,10 @@ Notes on the pins:
   circuit is fitted, or (bench only) leave R3/D4/C3 off and keep the pull-up.
 - GPIO 3 is also one of the few ESP32-C3 pins (GPIO 0-5) that can wake the chip from
   deep sleep, which the parked-vehicle sleep mode needs (`docs/power_budget.md`).
+- **v1.2: the ignition line switches the buck converter (U1 EN via R4 470 k / R5 100 k, on above about 9 V).**
+  With the ignition off the whole beacon is unpowered; only U1's shutdown current (LM5164: 3 uA typical,
+  15 uA max, TI SNVSAU4C) and the leakage of D2 and C1 load the pack. If a build is powered anyway (no EN
+  wiring), the firmware deep-sleeps with wake on GPIO 3 (ignition on). See `docs/sustainability.md`.
 
 Optional, not in the current firmware: a battery-voltage divider (e.g. 2 x 100k
 from VBAT to an ADC pin such as GPIO 4) to report wristband battery level.

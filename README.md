@@ -137,7 +137,7 @@ seed and N. Full tables: [`docs/results/results.md`](docs/results/results.md),
 | **HearMe with GPS, receiver v1.1** | **99.6%** | **98.9%** | **0.0 (0.0–1.9)** | **0.036** | **7.9 s** | **98.1%** | **11.5** |
 | HearMe RSSI-only, receiver v1.1 | 99.9% | 93.5% | 86.0 (74.5–99.1) | 16.311 | 50.1 s | 91.9% | 110.0 |
 
-Calibrated with our real two-phone field test (4.2 dB scatter).
+Calibrated with our real two-phone field test (4.2 dB scatter). Receiver v1.2 (near hold), same seed and N: GPS 99.55 % warned ≥ 3 s, 0.0 close calls; phone-calibrated 98.05 %, 10.0 close calls (`docs/results/two_way.md`).
 
 - With GPS, v1.1 had no conflicts in 2,000 simulated crossings (v1: 44) and far-lane riders now get a
   continuous warning in 98.1% of cases (v1: 67.4%), at the cost of 3 s more waiting at the kerb.
@@ -151,9 +151,9 @@ Calibrated with our real two-phone field test (4.2 dB scatter).
 |---|---|---|
 | Busy junction (BLE collisions, 1–500 vehicles in range) | warned ≥ 3 s stays ≥ 95 % up to N = 100 with 10 Hz beacons; up to N = 300 with the adaptive rate + priority receiver (SIMULATED) | [`docs/stress/stress_test.md`](docs/stress/stress_test.md) |
 | Latency, packet → speech | ≈ 66 ms on a laptop (part measured), ≈ 0.5 s worst case on a phone (estimate) | [`docs/stress/latency.md`](docs/stress/latency.md) |
-| Two-way warning (opt-in) | close calls 11.5 → 1.5 per 1,000 if warned riders give way; slowing alone made it worse (15.5) (SIMULATED, rider reaction assumed) | [`docs/results/two_way.md`](docs/results/two_way.md) |
-| Requirements (18) and threats | 15 pass, 1 partial, 2 fail (battery) | [`docs/requirements.md`](docs/requirements.md), [`docs/threats.md`](docs/threats.md) |
-| Power and carbon | wristband 1.5–2 h of continuous scanning (needs work); beacon 0.4–2 kg CO₂e (estimate) | [`docs/sustainability.md`](docs/sustainability.md) |
+| Two-way warning (opt-in), receiver v1.2 | phone-calibrated: close calls 10.0 → slow down 5.0, give way 1.5, mixed 6.5 per 1,000; default radio: 0.0 → 8.0 / 2.0 / 7.5 (worse) (SIMULATED, rider reaction assumed) | [`docs/results/two_way.md`](docs/results/two_way.md) |
+| Requirements (18) and threats | 16 pass, 1 partial (two-way), 1 fail (wristband battery) | [`docs/requirements.md`](docs/requirements.md), [`docs/threats.md`](docs/threats.md) |
+| Power and carbon | wristband 1.15 / 1.53 days (150 / 200 mAh, 2 h walking; target 2 days not met); parked beacon 4.5 µA, 0.03 % of a 36 V 10 Ah pack per month; beacon 0.4–2 kg CO₂e (estimates) | [`docs/sustainability.md`](docs/sustainability.md), [`docs/stress/wrist_duty.md`](docs/stress/wrist_duty.md) |
 | Accessibility | axe-core: 14 serious → 0 on every page; vibration-only mode; EN/AR/UR/HI/FR | [`docs/a11y/accessibility.md`](docs/a11y/accessibility.md) |
 
 ## Honest status
@@ -161,7 +161,7 @@ Calibrated with our real two-phone field test (4.2 dB scatter).
 - **Not done:**
   - The firmware compiles for ESP32-C3 but has not been flashed or run in Wokwi.
   - No user testing with blind pedestrians or riders.
-  - Wristband battery life and parked-beacon drain fail their targets on the prototype (`docs/requirements.md` R13, R14).
+  - Wristband battery life still fails its 2-day target (`docs/requirements.md` R13).
 - **Assumptions:** all radio, acoustic and behaviour parameters are cited or marked ASSUMPTION in [`sim/params.py`](sim/params.py) and [`apps/lab/src/config/radio.ts`](apps/lab/src/config/radio.ts).
 - **Known receiver weaknesses** found by the simulation, listed in [`docs/limitations.md`](docs/limitations.md):
   - RSSI-only time-to-reach is optimistic.

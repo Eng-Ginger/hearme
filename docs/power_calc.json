@@ -7,6 +7,30 @@
  "wrist_150mAh_walking_days": 0.9,
  "wrist_200mAh_walking_days": 1.2,
  "wrist_off_deep_sleep_days_200mAh": 129.0,
+ "wrist_v12_light_sleep": {
+  "walking_mA": 50.9,
+  "day_mAh": 111.0,
+  "days_150mAh": 1.15,
+  "days_200mAh": 1.53,
+  "walking_hours_150mAh": 2.5,
+  "walking_hours_200mAh": 3.3
+ },
+ "wrist_v12_arduino_no_pm": {
+  "walking_mA": 58.9,
+  "day_mAh": 126.2,
+  "days_150mAh": 1.01,
+  "days_200mAh": 1.35,
+  "walking_hours_150mAh": 2.2,
+  "walking_hours_200mAh": 2.9
+ },
+ "wrist_option_30_300_light_sleep": {
+  "walking_mA": 8.7,
+  "day_mAh": 30.1,
+  "days_150mAh": 4.23,
+  "days_200mAh": 5.64,
+  "walking_hours_150mAh": 14.6,
+  "walking_hours_200mAh": 19.5
+ },
  "beacon_ride_mA_3v3": [
   59.4,
   91.4
@@ -68,6 +92,30 @@
    "beacon_nb_scan_duty": 0.1,
    "park_awake_s": 1.5,
    "park_sleep_s": 5.0
+  },
+  "PARK": {
+   "lm5164_shdn_uA": [
+    3.0,
+    15.0
+   ],
+   "tvs_leak_uA": [
+    0.5,
+    1.0
+   ],
+   "c1_leak_uA": [
+    1.0,
+    47.0
+   ]
   }
- }
+ },
+ "parked_v12_typ_uA": 4.5,
+ "parked_v12_typ_mW_36V": 0.162,
+ "parked_v12_typ_mAh_per_month_36V10Ah": 3.2,
+ "parked_v12_typ_pct_per_month_36V10Ah": 0.032,
+ "parked_v12_typ_years_to_empty_36V10Ah": 254.0,
+ "parked_v12_max_uA": 63.0,
+ "parked_v12_max_mW_36V": 2.268,
+ "parked_v12_max_mAh_per_month_36V10Ah": 45.4,
+ "parked_v12_max_pct_per_month_36V10Ah": 0.454,
+ "parked_v12_max_years_to_empty_36V10Ah": 18.0
 }

@@ -19,19 +19,24 @@ on our boards yet. Board extras (USB bridge, LEDs, regulator) add current and mu
 
 ## 2. Wristband (150–200 mAh LiPo, 85 % usable)
 
-| Use | 150 mAh | 200 mAh |
-|---|---|---|
-| **Our real scan duty cycle: continuous (window 100 ms / interval 100 ms, FW)** | **1.5 h** | **2.0 h** |
-| Scan 60 % with light sleep between windows | 2.5 h | 3.4 h |
-| Walking day: 1.5 h continuous scan + 1.5 h idle scan at 10 %, 100 alerts, deep sleep otherwise (142 mAh/day) | 0.9 days | 1.2 days |
-| Switched off (deep sleep + LDO) | – | ~129 days |
+**v1.2 firmware** (`firmware/src/wristband/main.cpp`): scan 60 ms every 100 ms while walking (the lowest duty cycle
+that keeps warned ≥ 3 s within 1 point of continuous scanning, `docs/stress/wrist_duty.md`), full rate for 30 s after
+a crossing or bus-stop beacon, Bluetooth off + light sleep when no step for 60 s (prototype: the button stands in for
+an accelerometer step interrupt). Day (EST): 2 h walking with 10 full-rate boosts of 30 s, 22 h still, 100 alerts.
 
-**Honest conclusion:** with the current ESP32-C3 firmware the band lasts about **1.5–2 hours of continuous
-listening**. That is enough for demos and a supervised pilot with daily charging, not for daily life. Fixes, in
-order: duty-cycle the scan (~60 %) and sleep between windows; scan fully only when the phone or a crossing
-beacon says HearMe vehicles are near; move to a low-power BLE SoC (nRF52-class receive current is roughly a
-tenth of the ESP32-C3's; earlier estimate in `docs/power_budget.md`: about 2 weeks on 200 mAh for the
-walking-day pattern, to be confirmed with that vendor's datasheet).
+| Firmware | Current while walking | Per day | 150 mAh | 200 mAh |
+|---|---|---|---|---|
+| v1.1, continuous scan | 84 mA | – | 1.5 h | 2.0 h |
+| **v1.2, light sleep between scan windows** | 50.9 mA | 111 mAh | **2.5 h walking = 1.15 days** | **3.3 h walking = 1.53 days** |
+| v1.2 as built today (Arduino core has no `CONFIG_PM_ENABLE`, so no light sleep between windows) | 58.9 mA | 126 mAh | 1.01 days | 1.35 days |
+| Option, not chosen: 30 ms / 300 ms + full rate near crossing beacons | 8.7 mA | 30 mAh | 4.2 days | 5.6 days |
+
+**Result: still FAILS the 2-day target.** The scan window that keeps warnings within 1 point needs the radio on 60 %
+of the walking time, and the ESP32-C3 receiver draws 84 mA (DS Table 5-7 proxy). The 30/300 option would last 4–6
+days but loses 4.5–19 points of warned ≥ 3 s at crossings without a beacon, so it is not used. What would pass:
+a BLE SoC with ~5–7 mA receive current (nRF52-class, to be confirmed from that datasheet) at the same 60 % duty,
+or a 300 mAh cell (2.3 days with light sleep). Light sleep between windows also needs an ESP-IDF build with power
+management enabled and must be measured on the board.
 
 ## 3. Vehicle beacon (on the vehicle battery, 85 % efficient buck)
 
@@ -40,9 +45,10 @@ walking-day pattern, to be confirmed with that vendor's datasheet).
 | Riding: CPU 21–28 mA + neighbour scan 10 % + TX bursts + GPS (59–91 mA at 3.3 V) | **0.23–0.36 W** | **0.04–0.06 % of a 48 V 13 Ah (624 Wh) e-bike pack per riding hour** |
 | Parked, **prototype firmware** (light sleep 5 s / awake 1.5 s, GPS left powered) | 0.12–0.21 W | e-bike: 0.45–0.82 % of the pack per day; **12 V 7 Ah motorbike battery empty in 16–30 days** |
 | Parked, production target (deep sleep 5 µA, GPS switched off, buck Iq 10–100 µA at 48 V) | 0.5–4.8 mW | the e-bike pack would take 15–143 years to drain: self-discharge dominates |
+| **Parked, v1.2 hardware: ignition switches the buck EN** (U1 in shutdown, MCU and GPS unpowered) | 4.5 µA typ (LM5164 shutdown 3 µA typ, TI SNVSAU4C, + D2/C1 leakage, EST); 63 µA at datasheet worst case | 36 V 10 Ah pack: **3.2 mAh per month (0.03 %)**, worst case 45 mAh (0.45 %); empty after 254 years (worst 18): self-discharge dominates |
 
-So the beacon costs nothing noticeable while riding. Parked drain matters only for small lead-acid batteries with
-the prototype board; the production board must switch the GPS off and deep-sleep (`docs/power_budget.md` §3.2).
+So the beacon costs nothing noticeable while riding. Parked drain mattered only for small lead-acid batteries with
+the v1.1 prototype board; the production board must switch the GPS off and deep-sleep (`docs/power_budget.md` §3.2).
 Integrated beacons (firmware on a BLE chip the vehicle already has) add only the advertising airtime.
 
 ## 4. Embodied carbon and e-waste (ESTIMATE)

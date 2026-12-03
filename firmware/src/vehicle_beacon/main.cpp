@@ -375,6 +375,17 @@ static bool parked() {
 static void park_sleep() {
   stop_advertising();
   led(0, 0, 0);
+#if HEARME_IGNITION_SENSE
+  // v1.2: on the production wiring the ignition line switches the buck converter (U1 EN), so with the
+  // ignition off this code never runs. If the board is powered anyway, deep sleep (5 uA, ESP32-C3 datasheet
+  // Table 5-9) until the ignition comes back on (GPIO3 high; GPIO0-5 can wake the C3 from deep sleep).
+  if (!ignition_on()) {
+    Serial.println("[beacon] ignition off -> deep sleep, wake on ignition");
+    Serial.flush();
+    esp_deep_sleep_enable_gpio_wakeup(1ULL << PIN_IGNITION, ESP_GPIO_WAKEUP_GPIO_HIGH);
+    esp_deep_sleep_start();          // does not return: wake = reset -> setup()
+  }
+#endif
   Serial.println("[beacon] parked -> light sleep");
   Serial.flush();
   esp_sleep_enable_timer_wakeup(SLEEP_US);
