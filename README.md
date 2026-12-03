@@ -2,6 +2,8 @@
 
 **Electric vehicles are silent. We made them speak.**
 
+**60-second tour for judges: https://hearme-lab.vercel.app/?tour=1** (use headphones)
+
 **Live demo: https://hearme-lab.vercel.app** · phone app at `/phone.html` · city dashboard at `/dashboard` · put on headphones, press **D** for the 85 s demo
 
 Run it locally (Node 24, see `.nvmrc`):

@@ -3,57 +3,57 @@
   "checkpoints": [
     {
       "name": "intro",
-      "wallS": 1.057,
+      "wallS": 1.075,
       "simT": 0,
       "caption": "",
       "spoken": ""
     },
     {
       "name": "sighted-street",
-      "wallS": 11.963,
-      "simT": 9.2,
+      "wallS": 11.939,
+      "simT": 9.25,
       "caption": "Petrol motorbikes and cars announce themselves. You hear them coming.",
       "spoken": ""
     },
     {
       "name": "blind-off",
-      "wallS": 18.754,
-      "simT": 17.38,
+      "wallS": 18.598,
+      "simT": 17.3,
       "caption": "HearMe is OFF. Listen.",
       "spoken": ""
     },
     {
       "name": "heard-nothing",
-      "wallS": 30.403,
-      "simT": 29.39,
+      "wallS": 30.381,
+      "simT": 29.45,
       "caption": "You heard nothing. An electric bike just passed 2.0 m in front of you at 26 km/h.",
       "spoken": ""
     },
     {
       "name": "hearme-on-alert",
-      "wallS": 40.706,
-      "simT": 39.47,
+      "wallS": 40.667,
+      "simT": 39.52,
       "caption": "",
       "spoken": "Electric bike, fast, from your left, 9 seconds"
     },
     {
       "name": "warned-caption",
-      "wallS": 50.592,
-      "simT": 49.43,
+      "wallS": 50.586,
+      "simT": 49.49,
       "caption": "HearMe warned you 9.1 s before it passed, from your left. No internet. Nothing installed on the road.",
       "spoken": "Stop! Electric bike, fast, from your left, 4 seconds"
     },
     {
       "name": "bus-arriving",
-      "wallS": 66.491,
-      "simT": 65.32,
+      "wallS": 66.486,
+      "simT": 65.39,
       "caption": "",
       "spoken": "Bus 12 arriving, front door on your left"
     },
     {
       "name": "outro",
-      "wallS": 86.216,
-      "simT": 85,
+      "wallS": 86.196,
+      "simT": 85.05,
       "caption": "",
       "spoken": "Bus 12 arriving, front door on your left"
     }
@@ -74,55 +74,55 @@
       "muted": true
     },
     {
-      "t": 2.06,
+      "t": 2.07,
       "kind": "place",
       "text": "School zone: Campus Gate",
       "muted": true
     },
     {
-      "t": 19.25,
+      "t": 19.27,
       "kind": "vehicle_warn",
       "text": "Electric bike, fast, from your left, 9 seconds",
       "muted": true
     },
     {
-      "t": 24.08,
+      "t": 24.1,
       "kind": "vehicle_urgent",
       "text": "Stop! Electric bike, fast, from your left, 4 seconds",
       "muted": true
     },
     {
-      "t": 34.89,
+      "t": 34.88,
       "kind": "place",
       "text": "Crossing: School Xing",
       "muted": false
     },
     {
-      "t": 39.39,
+      "t": 39.42,
       "kind": "vehicle_warn",
       "text": "Electric bike, fast, from your left, 9 seconds",
       "muted": false
     },
     {
-      "t": 44.22,
+      "t": 44.26,
       "kind": "vehicle_urgent",
       "text": "Stop! Electric bike, fast, from your left, 4 seconds",
       "muted": false
     },
     {
-      "t": 55.5,
+      "t": 55.49,
       "kind": "place",
       "text": "Bus stop: Al Jurf Stop",
       "muted": false
     },
     {
-      "t": 59.58,
+      "t": 59.64,
       "kind": "vehicle_warn",
       "text": "Bus, fast, from your left, 9 seconds",
       "muted": false
     },
     {
-      "t": 65.28,
+      "t": 65.34,
       "kind": "bus_arriving",
       "text": "Bus 12 arriving, front door on your left",
       "muted": false
@@ -131,11 +131,11 @@
   "passes": [
     {
       "key": "director-moto",
-      "t": 12.16,
+      "t": 12.15,
       "passDist": 6.23,
       "kmh": 39.6,
       "leadWarn": null,
-      "leadAudible": 2.0333000000002937,
+      "leadAudible": 2.015900000000368,
       "mode": "off"
     },
     {
@@ -144,27 +144,27 @@
       "passDist": 2.85,
       "kmh": 36,
       "leadWarn": null,
-      "leadAudible": 0.017099999999626192,
+      "leadAudible": 0,
       "mode": "off"
     },
     {
       "key": "director-ebike",
-      "t": 28.38,
+      "t": 28.4,
       "passDist": 1.99,
       "kmh": 25.9,
-      "leadWarn": 9.132700000000074,
+      "leadWarn": 9.13220000000016,
       "leadAudible": null,
       "mode": "off"
     },
     {
       "key": "director-ebike",
-      "t": 48.52,
+      "t": 48.55,
       "passDist": 2.03,
       "kmh": 25.9,
-      "leadWarn": 9.131900000000634,
+      "leadWarn": 9.133200000000237,
       "leadAudible": null,
       "mode": "on"
     }
   ],
-  "directorWallS": 86.217
+  "directorWallS": 86.197
 }

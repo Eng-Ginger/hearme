@@ -61,7 +61,7 @@ export function ImpactPage() {
     <div className="im">
       <header className="im-head">
         <a className="im-brand" href="/">Hear<span>Me</span></a>
-        <nav aria-label="Site"><a href="/">Lab</a> · <a href="/phone.html">Phone app</a> · <a href="/dashboard/">City dashboard</a> · <a href="/credits.html">Credits</a></nav>
+        <nav aria-label="Site"><a href="/?tour=1">60-second tour</a> · <a href="/">Lab</a> · <a href="/phone.html">Phone app</a> · <a href="/dashboard/">City dashboard</a> · <a href="/credits.html">Credits</a></nav>
       </header>
       <main>
         <h1>Impact calculator</h1>

@@ -30,6 +30,11 @@ export interface UIState {
   hint: string;
   loadPct: number;          // 3D asset loading progress (0-100), set by the lazy 3D stage
   loadActive: boolean;
+  tour: boolean;            // 60-second judge tour running
+  tourMode: "3d" | "slides";
+  tourStep: number;
+  tourCaption: string;
+  tourCard: "none" | "results" | "end";
 }
 
 // Narrow windows (< 1400 px) start with the live panel and phone mockup collapsed so the street fills the view.
@@ -40,6 +45,7 @@ let state: UIState = {
   panelOpen: WIDE, phoneOpen: WIDE, wristOpen: true, captionsOn: true, lang: "en", speechOn: true,
   director: false, caption: "", spoken: "", spokenAt: 0, titleCard: "none", edgeFlash: null, paused: false, hint: "",
   loadPct: 0, loadActive: true,
+  tour: false, tourMode: "3d", tourStep: -1, tourCaption: "", tourCard: "none",
 };
 const subs = new Set<() => void>();
 

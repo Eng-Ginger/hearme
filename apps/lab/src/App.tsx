@@ -1,5 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { Fallback, isWeakDevice } from "./ui/Fallback";
+import { TourOverlay } from "./ui/Tour";
+import { startTour } from "./tour/tour";
 import { audio, speech } from "./audio/audio";
 import { engine } from "./sim/engine";
 import { store, useUI } from "./state/store";
@@ -61,6 +63,8 @@ export default function App() {
 
 function Lab() {
   const director = useUI((s) => s.director);
+  const tour = useUI((s) => s.tour);
+  const tourCard = useUI((s) => s.tourCard);
   const quality = useUI((s) => (s.quality === "auto" ? s.autoLevel : s.quality));
   const scale = useStageScale(director);
 
@@ -71,16 +75,28 @@ function Lab() {
     else loadScenario(params.get("scenario") ?? "school");
   }, []);
 
+  const startTourNow = useCallback(async () => {
+    try { await audio.init(); } catch (e) { console.warn("Audio unavailable", e); }
+    startTour("3d");
+  }, []);
+  const backToLab = useCallback(() => loadScenario("school"), []);
+
   useEffect(() => {
     const offAlerts = installAlertRouting();
     engine.reset(SCENARIOS[0], { autoSpawn: true });
-    if (params.get("autostart") === "1") start();
+    if (params.get("tour") === "1") {
+      startTourNow();
+      // autoplay policy: sound starts on the first click or key press if the browser blocked it
+      const wake = () => { audio.init().catch(() => undefined); };
+      window.addEventListener("pointerdown", wake, { once: true });
+      window.addEventListener("keydown", wake, { once: true });
+    } else if (params.get("autostart") === "1") start();
     const k = (e: KeyboardEvent) => {
       if (!store.get().started || (e.target as HTMLElement)?.tagName === "SELECT") return;
       const s = store.get();
       switch (e.key.toLowerCase()) {
         case "d": if (!s.director) startDirector(); break;
-        case "escape": if (s.director) { stopDirector(); loadScenario(s.scenarioId); } break;
+        case "escape": if (s.tour) break; if (s.director) { stopDirector(); loadScenario(s.scenarioId); } break;
         case "c": store.set({ captionsOn: !s.captionsOn }); break;
         case "b": store.set({ view: s.view === "blind" ? "sighted" : "blind" }); break;
         case "h": setMode(s.mode === "off" ? "on" : s.mode === "on" ? "avas" : "off"); break;
@@ -98,14 +114,14 @@ function Lab() {
     window.addEventListener("keydown", k);
     window.addEventListener("keyup", ku);
     return () => { offAlerts(); window.removeEventListener("keydown", k); window.removeEventListener("keyup", ku); };
-  }, [start]);
+  }, [start, startTourNow]);
 
   const stageStyle = director
     ? { width: 1920, height: 1080, transform: `translate(-50%, -50%) scale(${scale})`, left: "50%", top: "50%", position: "absolute" as const }
     : { inset: 0, position: "absolute" as const };
 
   return (
-    <div className="app">
+    <div className={`app ${tour ? "touring" : ""} ${tour && tourCard !== "none" ? "tour-carded" : ""}`}>
       <div className={`stage ${director ? "director" : ""}`} style={stageStyle}>
         <Suspense fallback={null}>
           <Stage3D director={director} quality={quality} />
@@ -113,15 +129,16 @@ function Lab() {
         <BlindOverlay />
         <EdgeFlash />
         <TitleCard />
-        {!director && <ControlBar />}
-        {!director && <SidePanel />}
-        {!director && <ScenarioBlurb />}
+        {!director && !tour && <ControlBar />}
+        {!director && !tour && <SidePanel />}
+        {!director && !tour && <ScenarioBlurb />}
         <PhoneFrame />
         <Wristband />
         <CaptionBar />
         {director && <div className="rec-dot" title="Director mode — Esc to stop">● REC · Esc to stop</div>}
       </div>
-      <Landing onStart={start} />
+        <TourOverlay onExplore={backToLab} onExit={backToLab} />
+      <Landing onStart={start} onTour={startTourNow} />
       <Help />
     </div>
   );

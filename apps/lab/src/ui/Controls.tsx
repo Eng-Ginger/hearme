@@ -90,7 +90,7 @@ function LoadBar() {
   );
 }
 
-export function Landing({ onStart }: { onStart: () => void }) {
+export function Landing({ onStart, onTour }: { onStart: () => void; onTour: () => void }) {
   const started = useUI((s) => s.started);
   useEffect(() => {
     if (started) return;
@@ -102,6 +102,7 @@ export function Landing({ onStart }: { onStart: () => void }) {
   return (
     <div className="landing">
       <div className="landing-inner">
+        <button className="l-tour" onClick={onTour}>▶ 60-second tour for judges <span>(use headphones)</span></button>
         <div className="l-logo">Hear<span>Me</span></div>
         <p className="l-tag">Electric vehicles are silent. We made them speak.</p>
         <div className="l-badge">Simulation · digital prototype</div>
