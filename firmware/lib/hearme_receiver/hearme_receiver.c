@@ -64,6 +64,13 @@ void hm_rx_default_config(hm_rx_config_t *c) {
     c->has_fleet_key = 0;
     c->fleet_key_len = 0;
     c->max_tracks = 32;
+    c->tx_ref_offset_db = -60.0;
+}
+
+int hm_rx_apply_profile(hm_rx_config_t *c, const char *name) {
+    if (!strcmp(name, "default")) return 1;
+    if (!strcmp(name, "phone")) { c->tx_power_1m = -69.0; c->path_loss_n = 1.37; return 1; }
+    return 0;
 }
 
 void hm_rx_init(const hm_rx_config_t *cfg) {
@@ -120,8 +127,8 @@ static uint32_t py_epoch_of(double t) { return (uint32_t)(int64_t)py_floordiv(t,
 
 static long long round_half_up(double x) { return (long long)floor(x + 0.5); }
 
-static double rssi_to_distance(double rssi) {
-    return pow(10.0, (g_cfg.tx_power_1m - rssi) / (10.0 * g_cfg.path_loss_n));
+static double rssi_to_distance_ref(double rssi, int has_p1m, double p1m) {
+    return pow(10.0, ((has_p1m ? p1m : g_cfg.tx_power_1m) - rssi) / (10.0 * g_cfg.path_loss_n));
 }
 
 static double py_degrees(double x) { return x * (180.0 / HM_PI); }
@@ -273,16 +280,34 @@ static hm_rx_event_t *ev_new(evbuf_t *eb, const hm_rx_track_t *tr, double t, con
     return e;
 }
 
-static void evict(void) {
-    int i, best = -1;
+/* Table full: drop the least dangerous track - lowest level, then furthest, then slowest closing;
+ * ties go to the track inserted first (Python: min() over dict insertion order). */
+typedef struct { int level; double negdist, negrate; } dkey_t;
+static dkey_t danger_key(const hm_rx_track_t *t) {
+    dkey_t k; k.level = t->level; k.negdist = -(t->has_geo_dist ? t->geo_dist : t->dist); k.negrate = -t->rate; return k;
+}
+static int key_less(dkey_t a, dkey_t b) {
+    if (a.level != b.level) return a.level < b.level;
+    if (a.negdist != b.negdist) return a.negdist < b.negdist;
+    return a.negrate < b.negrate;
+}
+static double rssi_to_distance_ref(double rssi, int has_p1m, double p1m);
+
+/* Table full. Returns 1 if a slot was freed, 0 if the newcomer should be dropped: a newcomer
+ * (level ignore, RSSI distance, no closing speed) only replaces a less dangerous track. */
+static int evict_for(double rssi, int has_p1m, double p1m) {
+    int i, best = -1; dkey_t bk = {0, 0, 0}, nk;
     for (i = 0; i < HM_RX_MAX_TRACKS; i++) {
+        dkey_t k;
         if (!g_tracks[i].used) continue;
-        /* Python: min() over dict insertion order -> first minimal last_t */
-        if (best < 0 || g_tracks[i].last_t < g_tracks[best].last_t ||
-            (g_tracks[i].last_t == g_tracks[best].last_t && g_tracks[i].seq < g_tracks[best].seq))
-            best = i;
+        k = danger_key(&g_tracks[i]);
+        if (best < 0 || key_less(k, bk) || (!key_less(bk, k) && g_tracks[i].seq < g_tracks[best].seq)) { best = i; bk = k; }
     }
-    if (best >= 0) g_tracks[best].used = 0;
+    if (best < 0) return 1;
+    nk.level = HM_LVL_IGNORE; nk.negdist = -rssi_to_distance_ref(rssi, has_p1m, p1m); nk.negrate = 0.0;
+    if (key_less(nk, bk)) return 0;
+    g_tracks[best].used = 0;
+    return 1;
 }
 
 static int track_count(void) {
@@ -435,6 +460,12 @@ static void evaluate(hm_rx_track_t *tr, double t, evbuf_t *eb) {
 
 int hm_rx_process_payload(double t, double rssi, const uint8_t *payload, size_t len,
                           hm_rx_event_t *out, int max) {
+    return hm_rx_process_payload_tx(t, rssi, payload, len, 0, 0, out, max);
+}
+
+int hm_rx_process_payload_tx(double t, double rssi, const uint8_t *payload, size_t len,
+                             int has_tx, int tx_power, hm_rx_event_t *out, int max) {
+    double p1m = has_tx ? (double)tx_power + g_cfg.tx_ref_offset_db : 0.0;
     hm_packet_t p;
     int verified = 0, i, slot = -1;
     char rid[9];
@@ -453,7 +484,7 @@ int hm_rx_process_payload(double t, double rssi, const uint8_t *payload, size_t 
         if (g_tracks[i].used && g_tracks[i].type == p.type && !memcmp(g_tracks[i].id, rid, 9)) { slot = i; break; }
 
     if (slot < 0) {
-        if (track_count() >= g_cfg.max_tracks) evict();
+        if (track_count() >= g_cfg.max_tracks && !evict_for(rssi, has_tx, p1m)) return 0;
         for (i = 0; i < HM_RX_MAX_TRACKS; i++) if (!g_tracks[i].used) { slot = i; break; }
         if (slot < 0) return 0;  /* unreachable: evict() freed one */
         tr = &g_tracks[slot];
@@ -466,14 +497,16 @@ int hm_rx_process_payload(double t, double rssi, const uint8_t *payload, size_t 
         for (i = 0; i < 4; i++) tr->last_alert_t[i] = -1e9;
         tr->announced = 0; tr->last_announce_t = -1e9;
         tr->side = "unknown";
+        tr->has_p1m = has_tx; tr->p1m = p1m;
         tr->rssi_ema = rssi;
-        tr->dist = rssi_to_distance(rssi);
+        tr->dist = rssi_to_distance_ref(rssi, tr->has_p1m, tr->p1m);
         tr->rate = 0.0;
     } else {
         double z, dt, pred, r;
         tr = &g_tracks[slot];
+        if (has_tx) { tr->has_p1m = 1; tr->p1m = p1m; }
         tr->rssi_ema = tr->rssi_ema + g_cfg.rssi_alpha * (rssi - tr->rssi_ema);
-        z = rssi_to_distance(tr->rssi_ema);
+        z = rssi_to_distance_ref(tr->rssi_ema, tr->has_p1m, tr->p1m);
         dt = t - tr->last_t;
         if (dt < 0.01) dt = 0.01;
         pred = tr->dist + tr->rate * dt;

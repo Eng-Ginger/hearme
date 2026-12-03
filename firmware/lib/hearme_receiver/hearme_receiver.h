@@ -62,6 +62,7 @@ typedef struct {
     uint8_t fleet_key[64];
     size_t fleet_key_len;
     int    max_tracks;           /* 32 (clamped to 1..HM_RX_MAX_TRACKS) */
+    double tx_ref_offset_db;     /* -60.0 1 m RSSI = advertised TX Power Level (AD 0x0A) + this */
 } hm_rx_config_t;
 
 typedef struct {
@@ -86,6 +87,8 @@ typedef struct {
     double   first_t, last_t;
     long     packets;
     double   rssi_ema, dist, rate;
+    int      has_p1m;              /* 1 m reference from the beacon's TX Power Level */
+    double   p1m;
     int      level;
     double   lower_since;
     double   warn_since;           /* when the track last rose to WARN or above */
@@ -107,6 +110,9 @@ typedef struct {
 } hm_rx_track_t;
 
 void hm_rx_default_config(hm_rx_config_t *cfg);
+/* Named radio profiles applied on top of cfg: "default" (no change) or "phone" (a rider's phone as
+ * the beacon: tx_power_1m -69, path_loss_n 1.37, from the real field test). Returns 0 if unknown. */
+int  hm_rx_apply_profile(hm_rx_config_t *cfg, const char *name);
 /* Reset the receiver. cfg may be NULL for defaults. */
 void hm_rx_init(const hm_rx_config_t *cfg);
 const hm_rx_config_t *hm_rx_config(void);
@@ -119,6 +125,9 @@ double hm_rx_pass_radius(void);
  * Returns number of events written to out (<= max). */
 int  hm_rx_process_payload(double t, double rssi, const uint8_t *payload, size_t len,
                            hm_rx_event_t *out, int max);
+/* Same, with the TX Power Level (dBm) from the scan response when has_tx is 1. */
+int  hm_rx_process_payload_tx(double t, double rssi, const uint8_t *payload, size_t len,
+                              int has_tx, int tx_power, hm_rx_event_t *out, int max);
 /* Call periodically (e.g. 10 Hz). Downgrades stale tracks / forgets old ones; never emits. */
 int  hm_rx_tick(double t);
 long hm_rx_packets_rejected(void);

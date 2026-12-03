@@ -20,6 +20,8 @@ export interface Config {
   min_approach_mps: number; moving_mps: number; alert_repeat_s: number; bus_announce_dist_m: number;
   infra_announce_dist_m: number; infra_reannounce_s: number; require_mac: boolean; use_position: boolean;
   fleet_key: Uint8Array | null; max_tracks: number;
+  /** 1 m RSSI = advertised TX Power Level (AD 0x0A) + this; +10 dBm -> -50 dBm. */
+  tx_ref_offset_db: number;
 }
 
 export const DEFAULT_CONFIG: Config = {
@@ -30,7 +32,14 @@ export const DEFAULT_CONFIG: Config = {
   urgent_dist_m: 6.0, hysteresis_s: 1.0, hysteresis_m: 2.0, hold_s: 1.5, warn_hold_s: 2.0,
   min_approach_mps: 0.8, moving_mps: 0.5, alert_repeat_s: 4.0, bus_announce_dist_m: 30.0,
   infra_announce_dist_m: 12.0, infra_reannounce_s: 120.0, require_mac: false, use_position: true,
-  fleet_key: null, max_tracks: 32,
+  fleet_key: null, max_tracks: 32, tx_ref_offset_db: -60.0,
+};
+
+/** Named radio profiles (applied on top of the defaults). "phone": a rider's phone as the beacon,
+ *  fitted from the real two-phone field test (docs/field_test/results_real.md). */
+export const PROFILES: Record<string, Partial<Config>> = {
+  default: {},
+  phone: { tx_power_1m: -69.0, path_loss_n: 1.37 },
 };
 
 export type EventKind = "vehicle_aware" | "vehicle_warn" | "vehicle_urgent" | "bus_arriving" | "place";
@@ -44,6 +53,8 @@ export interface Track {
   rssi_ema: number; dist: number; rate: number; level: Level; lower_since: number; warn_since: number;
   last_alert_t: number[]; announced: boolean; last_announce_t: number; pkt: Packet; verified: boolean;
   side: Side; ttr: number | null; geo_dist: number | null;
+  /** 1 m reference from the beacon's TX Power Level; null = cfg.tx_power_1m. */
+  p1m: number | null;
 }
 
 export interface TrackState {
@@ -52,8 +63,8 @@ export interface TrackState {
 }
 
 export const roundHalfUp = (x: number): number => Math.floor(x + 0.5);
-export const rssiToDistance = (rssi: number, cfg: Config): number =>
-  Math.pow(10.0, (cfg.tx_power_1m - rssi) / (10.0 * cfg.path_loss_n));
+export const rssiToDistance = (rssi: number, cfg: Config, p1m: number | null = null): number =>
+  Math.pow(10.0, ((p1m === null ? cfg.tx_power_1m : p1m) - rssi) / (10.0 * cfg.path_loss_n));
 
 export function enuOffset(latFrom: number, lonFrom: number, latTo: number, lonTo: number): [number, number] {
   const k = Math.PI / 180.0;
@@ -146,7 +157,8 @@ export class Receiver {
     return cfg.pass_radius_m + cfg.pass_k * sigma;
   }
 
-  processPayload(t: number, rssi: number, payload: Uint8Array): AlertEvent[] {
+  /** txPower: the TX Power Level (dBm) from the scan response, if the beacon sent one. */
+  processPayload(t: number, rssi: number, payload: Uint8Array, txPower: number | null = null): AlertEvent[] {
     let p: Packet;
     try { p = decode(payload); } catch (e) {
       if (e instanceof DecodeError) { this.packetsRejected++; return []; }
@@ -157,25 +169,27 @@ export class Receiver {
       verified = verify(payload, this.cfg.fleet_key, epochOf(t));
       if (!verified && this.cfg.require_mac) { this.packetsRejected++; return []; }
     }
-    return this.processPacket(t, rssi, p, verified);
+    return this.processPacket(t, rssi, p, verified, txPower);
   }
 
-  processPacket(t: number, rssi: number, p: Packet, verified = false): AlertEvent[] {
+  processPacket(t: number, rssi: number, p: Packet, verified = false, txPower: number | null = null): AlertEvent[] {
     const cfg = this.cfg;
+    const p1m = txPower === null ? null : txPower + cfg.tx_ref_offset_db;
     const key = p.rolling_id + ":" + p.type;
     let tr = this.tracks.get(key);
     if (tr === undefined) {
-      if (this.tracks.size >= cfg.max_tracks) this.evict();
+      if (this.tracks.size >= cfg.max_tracks && !this.evictFor(rssi, p1m)) return [];
       tr = {
         id: p.rolling_id, type: p.type, first_t: t, last_t: t, packets: 0, rssi_ema: rssi,
-        dist: rssiToDistance(rssi, cfg), rate: 0.0, level: IGNORE, lower_since: -1.0, warn_since: -1.0,
+        dist: rssiToDistance(rssi, cfg, p1m), rate: 0.0, level: IGNORE, lower_since: -1.0, warn_since: -1.0,
         last_alert_t: [-1e9, -1e9, -1e9, -1e9], announced: false, last_announce_t: -1e9, pkt: p,
-        verified, side: "unknown", ttr: null, geo_dist: null,
+        verified, side: "unknown", ttr: null, geo_dist: null, p1m,
       };
       this.tracks.set(key, tr);
     } else {
+      if (p1m !== null) tr.p1m = p1m;
       tr.rssi_ema = tr.rssi_ema + cfg.rssi_alpha * (rssi - tr.rssi_ema);
-      const z = rssiToDistance(tr.rssi_ema, cfg);
+      const z = rssiToDistance(tr.rssi_ema, cfg, tr.p1m);
       let dt = t - tr.last_t;
       if (dt < 0.01) dt = 0.01;
       const pred = tr.dist + tr.rate * dt;
@@ -201,10 +215,18 @@ export class Receiver {
     return [];
   }
 
-  private evict(): void {
-    let oldestKey: string | null = null, oldest = Infinity;
-    for (const [k, tr] of this.tracks) if (tr.last_t < oldest) { oldest = tr.last_t; oldestKey = k; }
-    if (oldestKey !== null) this.tracks.delete(oldestKey);
+  /** Table full: drop the least dangerous track — lowest level, then furthest, then slowest closing
+   *  (ties: the one first inserted). Same rule as sim/receiver.py and the C port. */
+  private evictFor(rssi: number, p1m: number | null): boolean {
+    type K = [number, number, number];
+    const key = (t: Track): K => [t.level, -(t.geo_dist !== null ? t.geo_dist : t.dist), -t.rate];
+    const less = (a: K, b: K) => (a[0] !== b[0] ? a[0] < b[0] : a[1] !== b[1] ? a[1] < b[1] : a[2] < b[2]);
+    let victimKey: string | null = null, victim: K | null = null;
+    for (const [k, tr] of this.tracks) { const kk = key(tr); if (victim === null || less(kk, victim)) { victim = kk; victimKey = k; } }
+    // a newcomer (level ignore, RSSI distance, no closing speed) only replaces a less dangerous track
+    if (victim === null || less([IGNORE, -rssiToDistance(rssi, this.cfg, p1m), 0.0], victim)) return false;
+    this.tracks.delete(victimKey!);
+    return true;
   }
 
   private geometry(tr: Track): [number, number | null, Side, boolean, boolean, boolean] {
@@ -314,19 +336,20 @@ export class Receiver {
   }
 }
 
-export interface TraceEvent { k: "pose" | "pkt" | "tick"; t: number; lat?: number; lon?: number; heading?: number; acc?: number | null; rssi?: number; hex?: string }
+export interface TraceEvent { k: "pose" | "pkt" | "tick"; t: number; lat?: number; lon?: number; heading?: number; acc?: number | null; rssi?: number; hex?: string; tx?: number | null }
 export interface Trace { name: string; config: Record<string, unknown>; events: TraceEvent[]; expected?: AlertEvent[] }
 
 /** Run a cross-language trace (tests/traces/*.json). */
 export function runTrace(trace: Trace): AlertEvent[] {
-  const c: Partial<Config> = {};
-  for (const [k, v] of Object.entries(trace.config)) if (k !== "fleet_key_hex") (c as Record<string, unknown>)[k] = v;
+  const prof = trace.config.profile;
+  const c: Partial<Config> = { ...(typeof prof === "string" ? PROFILES[prof] : {}) };
+  for (const [k, v] of Object.entries(trace.config)) if (k !== "fleet_key_hex" && k !== "profile") (c as Record<string, unknown>)[k] = v;
   if (typeof trace.config.fleet_key_hex === "string") c.fleet_key = hexToBytes(trace.config.fleet_key_hex);
   const rx = new Receiver(c);
   const out: AlertEvent[] = [];
   for (const e of trace.events) {
     if (e.k === "pose") rx.setPose(e.lat!, e.lon!, e.heading!, e.acc ?? null);
-    else if (e.k === "pkt") out.push(...rx.processPayload(e.t, e.rssi!, hexToBytes(e.hex!)));
+    else if (e.k === "pkt") out.push(...rx.processPayload(e.t, e.rssi!, hexToBytes(e.hex!), e.tx ?? null));
     else out.push(...rx.tick(e.t));
   }
   return out;

@@ -50,13 +50,18 @@ static void print_event(const hm_rx_event_t *e) {
 
 static int set_cfg(hm_rx_config_t *c, const char *name, const char *val) {
     double v = strtod(val, NULL);
+    if (!strcmp(name, "profile")) {          /* Python repr: 'phone' */
+        char pn[32]; size_t n = strlen(val);
+        if (n >= 2 && val[0] == '\'' && n - 2 < sizeof pn) { memcpy(pn, val + 1, n - 2); pn[n - 2] = 0; return hm_rx_apply_profile(c, pn); }
+        return hm_rx_apply_profile(c, val);
+    }
     if (!strcmp(val, "True")) v = 1; else if (!strcmp(val, "False")) v = 0;
 #define F(n) if (!strcmp(name, #n)) { c->n = v; return 1; }
     F(tx_power_1m) F(path_loss_n) F(rssi_alpha) F(ab_alpha) F(ab_beta) F(stale_s) F(forget_s)
     F(danger_radius_m) F(pass_radius_m) F(aware_dist_m) F(warn_ttr_s) F(urgent_ttr_s) F(urgent_dist_m)
     F(hysteresis_s) F(hold_s) F(min_approach_mps) F(moving_mps) F(alert_repeat_s) F(bus_announce_dist_m)
     F(infra_announce_dist_m) F(infra_reannounce_s) F(pass_k) F(vehicle_gps_acc_m) F(pedestrian_gps_acc_m)
-    F(road_width_m) F(walk_speed_mps) F(crossing_margin_s) F(hysteresis_m) F(warn_hold_s)
+    F(road_width_m) F(walk_speed_mps) F(crossing_margin_s) F(hysteresis_m) F(warn_hold_s) F(tx_ref_offset_db)
 #undef F
     if (!strcmp(name, "require_mac")) { c->require_mac = v != 0; return 1; }
     if (!strcmp(name, "use_position")) { c->use_position = v != 0; return 1; }
@@ -98,7 +103,8 @@ int main(int argc, char **argv) {
             unsigned char buf[64];
             double t = strtod(strtok(NULL, " "), NULL), rssi = strtod(strtok(NULL, " "), NULL);
             int len = parse_hex(strtok(NULL, " \r\n"), buf, (int)sizeof buf), n, i;
-            n = hm_rx_process_payload(t, rssi, buf, (size_t)len, ev, HM_RX_MAX_EVENTS);
+            char *tx = strtok(NULL, " \r\n");   /* optional: TX Power Level (dBm) */
+            n = hm_rx_process_payload_tx(t, rssi, buf, (size_t)len, tx != NULL, tx ? atoi(tx) : 0, ev, HM_RX_MAX_EVENTS);
             for (i = 0; i < n; i++) print_event(&ev[i]);
         } else if (!strcmp(tok, "TICK")) {
             hm_rx_tick(strtod(strtok(NULL, " \r\n"), NULL));

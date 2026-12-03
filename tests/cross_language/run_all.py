@@ -94,7 +94,7 @@ def write_txt(trace, path):
             if e["k"] == "pose":
                 f.write(f"POSE {e['lat']!r} {e['lon']!r} {e['heading']!r}" + (f" {e['acc']!r}" if e.get('acc') is not None else "") + nl)
             elif e["k"] == "pkt":
-                f.write(f"PKT {e['t']!r} {e['rssi']} {e['hex']}" + nl)
+                f.write(f"PKT {e['t']!r} {e['rssi']} {e['hex']}" + (f" {e['tx']}" if e.get('tx') is not None else "") + nl)
             else:
                 f.write(f"TICK {e['t']!r}" + nl)
 

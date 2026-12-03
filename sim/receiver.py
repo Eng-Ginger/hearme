@@ -61,6 +61,18 @@ class Config:
     use_position: bool = True       # False = RSSI-only mode
     fleet_key: Optional[bytes] = None
     max_tracks: int = 32
+    tx_ref_offset_db: float = -60.0  # 1 m RSSI = advertised TX Power Level (AD 0x0A) + this; +10 dBm -> -50
+
+
+# Named radio profiles (apply on top of the defaults). "phone": a rider's phone as the beacon,
+# fitted from the real two-phone field test (docs/field_test/results_real.md).
+PROFILES = {"default": {}, "phone": {"tx_power_1m": -69.0, "path_loss_n": 1.37}}
+
+
+def apply_profile(cfg: "Config", name: str) -> "Config":
+    for k, v in PROFILES[name].items():
+        setattr(cfg, k, v)
+    return cfg
 
 
 @dataclass
@@ -85,14 +97,16 @@ class Track:
     side: str = "unknown"
     ttr: Optional[float] = None
     geo_dist: Optional[float] = None
+    p1m: Optional[float] = None     # 1 m reference from the beacon's TX Power Level, None = cfg.tx_power_1m
 
 
 def round_half_up(x: float) -> int:
     return int(math.floor(x + 0.5))
 
 
-def rssi_to_distance(rssi: float, cfg: Config) -> float:
-    return math.pow(10.0, (cfg.tx_power_1m - rssi) / (10.0 * cfg.path_loss_n))
+def rssi_to_distance(rssi: float, cfg: Config, p1m: Optional[float] = None) -> float:
+    ref = cfg.tx_power_1m if p1m is None else p1m
+    return math.pow(10.0, (ref - rssi) / (10.0 * cfg.path_loss_n))
 
 
 def enu_offset(lat_from: float, lon_from: float, lat_to: float, lon_to: float):
@@ -220,7 +234,8 @@ class Receiver:
         sigma = math.sqrt(cfg.vehicle_gps_acc_m * cfg.vehicle_gps_acc_m + ped * ped)
         return cfg.pass_radius_m + cfg.pass_k * sigma
 
-    def process_payload(self, t: float, rssi: float, payload: bytes) -> List[dict]:
+    def process_payload(self, t: float, rssi: float, payload: bytes, tx_power: Optional[int] = None) -> List[dict]:
+        """tx_power: the TX Power Level (dBm) from the scan response, if the beacon sent one."""
         try:
             p = hp.decode(payload)
         except hp.DecodeError:
@@ -232,23 +247,33 @@ class Receiver:
             if not verified and self.cfg.require_mac:
                 self.packets_rejected += 1
                 return []
-        return self.process_packet(t, rssi, p, verified)
+        return self.process_packet(t, rssi, p, verified, tx_power)
 
-    def process_packet(self, t: float, rssi: float, p: hp.Packet, verified: bool = False) -> List[dict]:
+    def process_packet(self, t: float, rssi: float, p: hp.Packet, verified: bool = False,
+                       tx_power: Optional[int] = None) -> List[dict]:
         cfg = self.cfg
+        p1m = None if tx_power is None else tx_power + cfg.tx_ref_offset_db
         key = p.rolling_id + ":" + p.type
         tr = self.tracks.get(key)
         if tr is None:
             if len(self.tracks) >= cfg.max_tracks:
-                self._evict()
+                # a newcomer (not yet evaluated: level ignore, RSSI distance, no closing speed) only
+                # replaces a track that is less dangerous than itself; otherwise its packet is dropped
+                vk = min(self.tracks, key=lambda k: self._danger_key(self.tracks[k]))
+                if (IGNORE, -rssi_to_distance(rssi, cfg, p1m), 0.0) < self._danger_key(self.tracks[vk]):
+                    return []
+                del self.tracks[vk]
             tr = Track(id=p.rolling_id, type=p.type, first_t=t, last_t=t)
+            tr.p1m = p1m
             tr.rssi_ema = rssi
-            tr.dist = rssi_to_distance(rssi, cfg)
+            tr.dist = rssi_to_distance(rssi, cfg, p1m)
             tr.rate = 0.0
             self.tracks[key] = tr
         else:
+            if p1m is not None:
+                tr.p1m = p1m
             tr.rssi_ema = tr.rssi_ema + cfg.rssi_alpha * (rssi - tr.rssi_ema)
-            z = rssi_to_distance(tr.rssi_ema, cfg)
+            z = rssi_to_distance(tr.rssi_ema, cfg, tr.p1m)
             dt = t - tr.last_t
             if dt < 0.01:
                 dt = 0.01
@@ -278,9 +303,11 @@ class Receiver:
         return []
 
     # internals ------------------------------------------------------------
-    def _evict(self):
-        oldest = min(self.tracks, key=lambda k: self.tracks[k].last_t)
-        del self.tracks[oldest]
+    @staticmethod
+    def _danger_key(tr: Track):
+        """Smaller = less dangerous: lowest alert level, then furthest, then slowest closing."""
+        d = tr.geo_dist if tr.geo_dist is not None else tr.dist
+        return (tr.level, -d, -tr.rate)
 
     def _geometry(self, tr: Track):
         """Returns (dist, ttr or None, side, approaching, moving, closing)."""
@@ -411,7 +438,12 @@ class Receiver:
 def run_trace(trace: dict) -> List[dict]:
     """Run a cross-language trace (see tests/traces) and return the emitted events."""
     c = trace.get("config", {})
-    cfg = Config(**{k: v for k, v in c.items() if k != "fleet_key_hex"})
+    cfg = Config()
+    if c.get("profile"):
+        apply_profile(cfg, c["profile"])
+    for k, v in c.items():
+        if k not in ("fleet_key_hex", "profile"):
+            setattr(cfg, k, v)
     if c.get("fleet_key_hex"):
         cfg.fleet_key = bytes.fromhex(c["fleet_key_hex"])
     rx = Receiver(cfg)
@@ -420,7 +452,7 @@ def run_trace(trace: dict) -> List[dict]:
         if ev["k"] == "pose":
             rx.set_pose(ev["lat"], ev["lon"], ev["heading"], ev.get("acc"))
         elif ev["k"] == "pkt":
-            out += rx.process_payload(ev["t"], ev["rssi"], bytes.fromhex(ev["hex"]))
+            out += rx.process_payload(ev["t"], ev["rssi"], bytes.fromhex(ev["hex"]), ev.get("tx"))
         elif ev["k"] == "tick":
             out += rx.tick(ev["t"])
     return out

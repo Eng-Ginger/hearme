@@ -28,7 +28,7 @@ PED_HEADING = 0.0       # facing north, about to cross
 
 
 def build(name, vehicles, duration, seed, config=None, gps=True, loss=0.10, body_db=10.0,
-          spoof=None, ped=PED, ped_heading=PED_HEADING, description="", pose_acc=None, outage=None):
+          spoof=None, ped=PED, ped_heading=PED_HEADING, description="", pose_acc=None, outage=None, tx=None):
     rng = np.random.default_rng(seed)
     chan = Channel(rng, loss=loss, body_db=body_db)
     beacons = [Beacon(v, rng, gps=gps and not v.infra) for v in vehicles]
@@ -60,7 +60,10 @@ def build(name, vehicles, duration, seed, config=None, gps=True, loss=0.10, body
         pkt = nb.packet(t)
         tt = round(T0 + t, 4)
         payload = hp.encode(pkt, hp.TEST_FLEET_KEY, hp.epoch_of(tt))
-        events.append({"k": "pkt", "t": tt, "rssi": int(round(r)), "hex": payload.hex()})
+        ev = {"k": "pkt", "t": tt, "rssi": int(round(r)), "hex": payload.hex()}
+        if tx is not None:
+            ev["tx"] = tx   # TX Power Level (AD 0x0A) from the scan response
+        events.append(ev)
         if spoof and rng.random() < 0.5:
             fake = hp.Packet("e_bike", "5900f000", speed_raw=80, heading_raw=45, gps_valid=True,
                              lat_e7=int(lat * 1e7) + 30, lon_e7=int(lon * 1e7) - 300)
@@ -88,7 +91,7 @@ def write_line_format(trace, path):
                 acc = f" {e['acc']!r}" if e.get("acc") is not None else ""
                 f.write(f"POSE {e['lat']!r} {e['lon']!r} {e['heading']!r}{acc}\n")
             elif e["k"] == "pkt":
-                f.write(f"PKT {e['t']!r} {e['rssi']} {e['hex']}\n")
+                f.write(f"PKT {e['t']!r} {e['rssi']} {e['hex']}" + (f" {e['tx']}" if e.get('tx') is not None else "") + "\n")
             else:
                 f.write(f"TICK {e['t']!r}\n")
 
@@ -130,6 +133,18 @@ def scenarios():
     yield build("reescalation_after_outage", [Vehicle("e_bike", (-90, -1.75), 90, 5.0, secret=b"outage")], 24, 10,
                 outage=(9.6, 12.6),
                 description="Packets stop for 3.2 s (stale -> ignore), then resume: the re-escalation must alert again.")
+    yield build("eviction_least_dangerous", [
+        Vehicle("e_bike", (-80, -1.75), 90, 7.0, secret=b"evict-near"),
+        Vehicle("e_bike", (-40, 25), 90, 7.0, t_start=0.5, secret=b"evict-far"),
+        Vehicle("e_scooter", (70, 1.75), 270, 6.5, t_start=4.0, secret=b"evict-new"),
+    ], 14, 12, config={"max_tracks": 2},
+        description="Track table full (2): the far parallel-street bike is evicted, not the approaching one.")
+    yield build("tx_power_level", [Vehicle("e_scooter", (70, 1.75), 270, 6.0, secret=b"txp")], 16, 13,
+                config={"use_position": False}, gps=False, tx=4,
+                description="Beacon advertises TX Power Level +4 dBm: 1 m reference = 4 - 60 = -56 dBm instead of -50.")
+    yield build("phone_profile", [Vehicle("e_bike", (-80, -1.75), 90, 6.0, secret=b"phone")], 16, 14,
+                config={"profile": "phone", "use_position": False}, gps=False,
+                description="Receiver with the 'phone' profile (tx_power_1m -69, n 1.37, from the field test).")
     yield build("hysteresis_units", [Vehicle("e_bike", (-70, -1.75), 90, 7.0, secret=b"hyst")], 14, 11,
                 config={"hysteresis_s": 0.5, "hysteresis_m": 4.0},
                 description="Separate time (s) and distance (m) hysteresis margins.")
