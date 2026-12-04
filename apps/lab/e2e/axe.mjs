@@ -16,6 +16,8 @@ const PAGES = [
   { name: "City dashboard", path: "/dashboard/", wait: 1500 },
   { name: "Impact calculator", path: "/impact.html" },
   { name: "Credits", path: "/credits.html" },
+  { name: "Listening test", path: "/listen.html" },
+  { name: "Listening results", path: "/listen-results.html", wait: 1500 },
 ];
 const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
 const ctx = await browser.newContext({ viewport: { width: 1600, height: 900 } });

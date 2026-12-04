@@ -1,0 +1,37 @@
+:root {
+  --accent: #ffd400; --ink: #f5f3ee; --muted: #b5b1a7; --line: rgba(255, 255, 255, 0.16); --card: #161a22;
+  font-family: "Segoe UI Variable", "Segoe UI", Inter, system-ui, sans-serif; color: var(--ink);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #10141c; }
+a { color: #8fd0ff; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; }
+.ls { max-width: 760px; margin: 0 auto; padding: 18px 18px 48px; font-size: 18px; line-height: 1.5; }
+.ls-brand { font-weight: 800; font-size: 22px; color: var(--ink); text-decoration: none; }
+.ls-brand span { color: var(--accent); }
+h1 { font-size: 30px; margin: 14px 0 6px; }
+h2 { font-size: 22px; margin: 18px 0 8px; }
+.ls-muted { color: var(--muted); }
+.ls-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin: 14px 0; }
+.ls-choices { display: grid; gap: 10px; margin: 10px 0; }
+.ls-choices button, .ls-btn { min-height: 56px; padding: 12px 18px; border-radius: 12px; border: 2px solid var(--line); background: #1e2430;
+  cursor: pointer; font-weight: 700; text-align: left; }
+.ls-choices button[aria-pressed="true"] { background: var(--accent); color: #111; border-color: var(--accent); }
+.ls-btn.primary { background: var(--accent); color: #111; border-color: var(--accent); text-align: center; }
+.ls-btn:disabled { opacity: .45; cursor: default; }
+.ls-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
+.ls-pair button { min-height: 120px; font-size: 26px; font-weight: 800; border-radius: 16px; border: 2px solid var(--line); background: #1e2430; cursor: pointer; }
+.ls-pair button:disabled { opacity: .35; cursor: default; }
+.ls-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0; }
+.ls-check { display: flex; gap: 10px; align-items: center; min-height: 44px; }
+.ls-check input { width: 26px; height: 26px; }
+.ls-progress { font-weight: 700; }
+.ls-dark { position: fixed; inset: 0; background: #000; color: #666; z-index: 10; display: flex; flex-direction: column; justify-content: flex-end; }
+.ls-dark .ls-pair { margin: 0; padding: 12px; }
+.ls-dark .ls-pair button { background: #050505; border-color: #222; color: #777; min-height: 38vh; }
+.ls-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+table { border-collapse: collapse; width: 100%; font-size: 16px; }
+th, td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: right; }
+th:first-child, td:first-child { text-align: left; }
+.ls-big { font-size: 40px; font-weight: 800; color: var(--accent); }
