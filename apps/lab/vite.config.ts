@@ -7,7 +7,7 @@ export default defineConfig({
   build: {
     chunkSizeWarningLimit: 1500,
     rollupOptions: {
-      input: { main: resolve(__dirname, "index.html"), phone: resolve(__dirname, "phone.html"), impact: resolve(__dirname, "impact.html"), listen: resolve(__dirname, "listen.html"), listenResults: resolve(__dirname, "listen-results.html") },
+      input: { main: resolve(__dirname, "index.html"), phone: resolve(__dirname, "phone.html"), impact: resolve(__dirname, "impact.html"), listen: resolve(__dirname, "listen.html"), listenResults: resolve(__dirname, "listen-results.html"), pilot: resolve(__dirname, "pilot.html") },
       output: {
         // vendor split: the 3D libraries only load with the lazy 3D stage
         manualChunks(id) {

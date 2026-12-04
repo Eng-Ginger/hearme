@@ -114,7 +114,7 @@ export function Landing({ onStart, onTour }: { onStart: () => void; onTour: () =
         <LoadBar />
         <button className="l-start" onClick={onStart} autoFocus>Start</button>
         <p className="l-small">WFEO Hackathon 2027 · Challenge 1: Inclusive Mobility · All radio, GPS and traffic are simulated ·{" "}
-          <a href="/credits.html" target="_blank" rel="noopener">Credits</a> · <a href="/phone.html" target="_blank" rel="noopener">Phone app</a> · <a href="/dashboard/" target="_blank" rel="noopener">City dashboard</a> · <a href="/impact.html">Impact calculator</a> · <a href="/listen.html">Listening test</a></p>
+          <a href="/credits.html" target="_blank" rel="noopener">Credits</a> · <a href="/phone.html" target="_blank" rel="noopener">Phone app</a> · <a href="/dashboard/" target="_blank" rel="noopener">City dashboard</a> · <a href="/impact.html">Impact calculator</a> · <a href="/listen.html">Listening test</a> · <a href="/pilot.html">Pilot map</a></p>
       </div>
     </div>
   );

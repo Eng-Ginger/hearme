@@ -34,3 +34,5 @@ with an operator's app replaces most vehicle beacons at zero hardware cost.
 
 What to measure is listed in `docs/limitations.md` (section 4):
 detection range, warning lead time, false alarms per hour, battery life, usability.
+
+**Real corridor (v1.3):** `docs/pilot/pilot_plan.md` picks Sheikh Ammar Bin Hummaid Street next to Ajman University from OpenStreetMap: 11 fixed beacons (8 unsignalled crossings, 2 school gates, 1 campus gate; OSM has no bus stops mapped there) instead of the 10 assumed above, so beacon hardware is $1,420 vs $1,400 (estimate, to be checked on site).
