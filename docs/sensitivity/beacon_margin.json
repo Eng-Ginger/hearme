@@ -1,0 +1,340 @@
+{
+ "meta": {
+  "label": "SIMULATED (calibrated radio, GPS mode, receiver v1.2), one factor at a time unless stated",
+  "generated_by": "sim/beacon_margin.py",
+  "n": 2000,
+  "profiles": {
+   "phone": {
+    "tx": 0.0
+   },
+   "beacon": {
+    "tx": 9.0
+   },
+   "coded": {
+    "tx": 9.0,
+    "sens": -8.0
+   }
+  },
+  "phone_tx_dbm": 1.0,
+  "calibrated_rssi_1m_dbm": -68.9,
+  "runtime_s": 572.9
+ },
+ "margin": {
+  "a_body20": {
+   "changes": {
+    "body": 20.0
+   },
+   "min_tx_offset_db": 4,
+   "min_rssi_1m_dbm": -64.9,
+   "equiv_tx_dbm": 5.0,
+   "points": {
+    "-8": {
+     "warned_ge3_pct": 4.7,
+     "close_calls_per_1000": 174.5
+    },
+    "-2": {
+     "warned_ge3_pct": 47.05,
+     "close_calls_per_1000": 96.5
+    },
+    "1": {
+     "warned_ge3_pct": 81.25,
+     "close_calls_per_1000": 44.0
+    },
+    "2": {
+     "warned_ge3_pct": 87.15,
+     "close_calls_per_1000": 27.5
+    },
+    "3": {
+     "warned_ge3_pct": 92.3,
+     "close_calls_per_1000": 20.5
+    },
+    "4": {
+     "warned_ge3_pct": 96.15,
+     "close_calls_per_1000": 12.0
+    },
+    "16": {
+     "warned_ge3_pct": 99.65,
+     "close_calls_per_1000": 0.5
+    },
+    "40": {
+     "warned_ge3_pct": 99.8,
+     "close_calls_per_1000": 0.5
+    }
+   }
+  },
+  "b_gps10": {
+   "changes": {
+    "gps": 7.07
+   },
+   "min_tx_offset_db": null,
+   "min_rssi_1m_dbm": null,
+   "equiv_tx_dbm": null,
+   "points": {
+    "-8": {
+     "warned_ge3_pct": 28.55,
+     "close_calls_per_1000": 135.5
+    },
+    "40": {
+     "warned_ge3_pct": 94.4,
+     "close_calls_per_1000": 22.0
+    }
+   }
+  },
+  "c_body20_gps10": {
+   "changes": {
+    "body": 20.0,
+    "gps": 7.07
+   },
+   "min_tx_offset_db": null,
+   "min_rssi_1m_dbm": null,
+   "equiv_tx_dbm": null,
+   "points": {
+    "-8": {
+     "warned_ge3_pct": 3.65,
+     "close_calls_per_1000": 176.5
+    },
+    "40": {
+     "warned_ge3_pct": 94.4,
+     "close_calls_per_1000": 22.0
+    }
+   }
+  },
+  "d_all_worst": {
+   "changes": {
+    "walk": 0.75,
+    "rider": [
+     25.0,
+     35.0
+    ],
+    "gps": 7.07,
+    "loss": 0.4,
+    "body": 20.0,
+    "lane": 4.5,
+    "density": 600.0
+   },
+   "min_tx_offset_db": null,
+   "min_rssi_1m_dbm": null,
+   "equiv_tx_dbm": null,
+   "points": {
+    "-8": {
+     "warned_ge3_pct": 2.6,
+     "close_calls_per_1000": 645.0
+    },
+    "40": {
+     "warned_ge3_pct": 92.6,
+     "close_calls_per_1000": 268.0
+    }
+   }
+  }
+ },
+ "tornado": {
+  "beacon": {
+   "base": {
+    "warned_ge3_pct": 99.6,
+    "close_calls_per_1000": 1.0
+   },
+   "factors": {
+    "walk": {
+     "label": "Walking speed (mean, m/s)",
+     "values": "0.75 / 1.0 / 1.2",
+     "worst": {
+      "warned_ge3_pct": 99.75,
+      "close_calls_per_1000": 2.5
+     },
+     "best": {
+      "warned_ge3_pct": 99.5,
+      "close_calls_per_1000": 0.5
+     }
+    },
+    "rider": {
+     "label": "Rider speed (km/h)",
+     "values": "25-35 / 20-30 / 15-25",
+     "worst": {
+      "warned_ge3_pct": 99.85,
+      "close_calls_per_1000": 0.5
+     },
+     "best": {
+      "warned_ge3_pct": 99.65,
+      "close_calls_per_1000": 0.0
+     }
+    },
+    "gps": {
+     "label": "GPS error, phone and vehicle (RMS m)",
+     "values": "10 / 4 / 2",
+     "worst": {
+      "warned_ge3_pct": 94.65,
+      "close_calls_per_1000": 21.0
+     },
+     "best": {
+      "warned_ge3_pct": 100.0,
+      "close_calls_per_1000": 0.0
+     }
+    },
+    "loss": {
+     "label": "Packet loss",
+     "values": "40 % / 10 % / 2 %",
+     "worst": {
+      "warned_ge3_pct": 99.75,
+      "close_calls_per_1000": 1.0
+     },
+     "best": {
+      "warned_ge3_pct": 99.9,
+      "close_calls_per_1000": 0.0
+     }
+    },
+    "body": {
+     "label": "Body / pocket blocking (dB)",
+     "values": "20 / 10 / 4",
+     "worst": {
+      "warned_ge3_pct": 99.65,
+      "close_calls_per_1000": 2.0
+     },
+     "best": {
+      "warned_ge3_pct": 99.5,
+      "close_calls_per_1000": 1.5
+     }
+    },
+    "tx": {
+     "label": "Beacon transmit power (dB vs calibrated)",
+     "values": "-8 / 0 / +8",
+     "worst": {
+      "warned_ge3_pct": 98.7,
+      "close_calls_per_1000": 4.0
+     },
+     "best": {
+      "warned_ge3_pct": 99.6,
+      "close_calls_per_1000": 1.0
+     }
+    },
+    "lane": {
+     "label": "Road width (two lanes, m)",
+     "values": "9 / 7 / 6",
+     "worst": {
+      "warned_ge3_pct": 99.4,
+      "close_calls_per_1000": 3.0
+     },
+     "best": {
+      "warned_ge3_pct": 99.75,
+      "close_calls_per_1000": 1.0
+     }
+    },
+    "density": {
+     "label": "Rider traffic (per hour)",
+     "values": "600 / 200 / 60",
+     "worst": {
+      "warned_ge3_pct": 99.65,
+      "close_calls_per_1000": 82.0
+     },
+     "best": {
+      "warned_ge3_pct": 99.7,
+      "close_calls_per_1000": 0.0
+     }
+    }
+   }
+  },
+  "coded": {
+   "base": {
+    "warned_ge3_pct": 99.6,
+    "close_calls_per_1000": 1.0
+   },
+   "factors": {
+    "walk": {
+     "label": "Walking speed (mean, m/s)",
+     "values": "0.75 / 1.0 / 1.2",
+     "worst": {
+      "warned_ge3_pct": 99.7,
+      "close_calls_per_1000": 0.0
+     },
+     "best": {
+      "warned_ge3_pct": 99.65,
+      "close_calls_per_1000": 1.0
+     }
+    },
+    "rider": {
+     "label": "Rider speed (km/h)",
+     "values": "25-35 / 20-30 / 15-25",
+     "worst": {
+      "warned_ge3_pct": 99.65,
+      "close_calls_per_1000": 2.0
+     },
+     "best": {
+      "warned_ge3_pct": 99.6,
+      "close_calls_per_1000": 0.5
+     }
+    },
+    "gps": {
+     "label": "GPS error, phone and vehicle (RMS m)",
+     "values": "10 / 4 / 2",
+     "worst": {
+      "warned_ge3_pct": 94.2,
+      "close_calls_per_1000": 23.5
+     },
+     "best": {
+      "warned_ge3_pct": 100.0,
+      "close_calls_per_1000": 0.0
+     }
+    },
+    "loss": {
+     "label": "Packet loss",
+     "values": "40 % / 10 % / 2 %",
+     "worst": {
+      "warned_ge3_pct": 99.5,
+      "close_calls_per_1000": 0.5
+     },
+     "best": {
+      "warned_ge3_pct": 99.85,
+      "close_calls_per_1000": 0.5
+     }
+    },
+    "body": {
+     "label": "Body / pocket blocking (dB)",
+     "values": "20 / 10 / 4",
+     "worst": {
+      "warned_ge3_pct": 99.5,
+      "close_calls_per_1000": 1.0
+     },
+     "best": {
+      "warned_ge3_pct": 99.75,
+      "close_calls_per_1000": 0.5
+     }
+    },
+    "tx": {
+     "label": "Beacon transmit power (dB vs calibrated)",
+     "values": "-8 / 0 / +8",
+     "worst": {
+      "warned_ge3_pct": 99.6,
+      "close_calls_per_1000": 1.0
+     },
+     "best": {
+      "warned_ge3_pct": 99.8,
+      "close_calls_per_1000": 0.5
+     }
+    },
+    "lane": {
+     "label": "Road width (two lanes, m)",
+     "values": "9 / 7 / 6",
+     "worst": {
+      "warned_ge3_pct": 99.1,
+      "close_calls_per_1000": 1.5
+     },
+     "best": {
+      "warned_ge3_pct": 99.8,
+      "close_calls_per_1000": 0.5
+     }
+    },
+    "density": {
+     "label": "Rider traffic (per hour)",
+     "values": "600 / 200 / 60",
+     "worst": {
+      "warned_ge3_pct": 99.8,
+      "close_calls_per_1000": 86.5
+     },
+     "best": {
+      "warned_ge3_pct": 99.65,
+      "close_calls_per_1000": 0.0
+     }
+    }
+   }
+  }
+ }
+}

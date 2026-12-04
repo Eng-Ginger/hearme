@@ -37,6 +37,7 @@ STEPS = [
     ("sim/stress.py", ["--trials", "2000"], ["--trials", "20"]),      # R10/R11 busy junction
     ("sim/wrist_duty.py", [], ["--trials", "20"]),                    # wristband duty cycle
     ("sim/sensitivity.py", [], ["--n", "40"]),                        # tornado chart
+    ("sim/beacon_margin.py", [], ["--n", "20"]),                      # R19 minimum signal, dedicated-beacon / Coded tornado
     ("sim/gen_city_data.py", [], []),                                 # synthetic dashboard data (labelled synthetic)
     ("sim/make_traces.py", [], []),                                   # cross-language test traces
     ("analysis/power_calc.py", [], []),                               # battery / parked drain (R13/R14)
@@ -99,8 +100,12 @@ KEY = [
      lambda: round(j("docs/impact_numbers.json")["dubai"]["upfront_cost_usd"], -3), 54000, "tools/impact_numbers.ts", "docs/impact_numbers.json"),
     ("2.3 days", "Wristband battery, 300 mAh, v1.2 firmware, 2 h walking day (R13, EST)",
      lambda: round(j("docs/power_calc.json")["wrist_v12_light_sleep"]["days_300mAh"], 1), 2.3, "analysis/power_calc.py", "docs/power_calc.json"),
-    ("17 of 18", "Requirements passing (16 + R13 v1.3; 1 partial, 0 fail)",
-     lambda: f"{req_counts()['pass_']} of {req_counts()['n']}", "17 of 18", "(table) docs/requirements.md", "docs/requirements.md"),
+    ("17 of 19", "Requirements passing (2 partial: R18, R19; 0 fail)",
+     lambda: f"{req_counts()['pass_']} of {req_counts()['n']}", "17 of 19", "(table) docs/requirements.md", "docs/requirements.md"),
+    ("−64.9 dBm (R19)", "Minimum received signal at 1 m for ≥ 95 % warned with 20 dB body blocking (+4 dB over the calibrated phone)",
+     lambda: j("docs/sensitivity/beacon_margin.json")["margin"]["a_body20"]["min_rssi_1m_dbm"], -64.9, "sim/beacon_margin.py", "docs/sensitivity/beacon_margin.json"),
+    ("94.65 %", "Dedicated +10 dBm beacon, 10 m GPS error: the one worst case still below 95 %",
+     lambda: j("docs/sensitivity/beacon_margin.json")["tornado"]["beacon"]["factors"]["gps"]["worst"]["warned_ge3_pct"], 94.65, "sim/beacon_margin.py", "docs/sensitivity/beacon_margin.json"),
     ("sensitivity base", "Sensitivity base: warned ≥ 3 s % (must equal R1)",
      lambda: j("docs/sensitivity/sensitivity.json")["base"]["warned_ge3_pct"], 98.05, "sim/sensitivity.py", "docs/sensitivity/sensitivity.json"),
     ("sensitivity top", "Assumption that moves warned ≥ 3 s the most",
@@ -164,7 +169,7 @@ def run_steps(base: Path, quick: bool) -> int:
     fails = 0
     for sc, fa, qa in STEPS:
         if not (base / sc).exists():
-            print(f"  SKIP {sc} (missing)"); continue
+            print(f"  FAIL {sc} (missing)"); fails += 1; continue
         t = time.time()
         r = subprocess.run([PY, sc, *(qa if quick else fa)], cwd=base, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
         ok = r.returncode == 0

@@ -17,11 +17,13 @@ Labels: SIM = simulated, SIM-CAL = simulated with radio calibrated from our real
 | $1.17 | Cost per protected person, Dubai, impact calculator defaults (EST) | 1.17 | `tools/impact_numbers.ts` | `docs/impact_numbers.json` |
 | 54,000 | Upfront cost, Dubai, impact calculator defaults: $53,640 ≈ $54k (EST) | 54000 | `tools/impact_numbers.ts` | `docs/impact_numbers.json` |
 | 2.3 days | Wristband battery, 300 mAh, v1.2 firmware, 2 h walking day (R13, EST) | 2.3 | `analysis/power_calc.py` | `docs/power_calc.json` |
-| 17 of 18 | Requirements passing (16 + R13 v1.3; 1 partial, 0 fail) | 17 of 18 | `(table) docs/requirements.md` | `docs/requirements.md` |
+| 17 of 19 | Requirements passing (2 partial: R18, R19; 0 fail) | 17 of 19 | `(table) docs/requirements.md` | `docs/requirements.md` |
+| −64.9 dBm (R19) | Minimum received signal at 1 m for ≥ 95 % warned with 20 dB body blocking (+4 dB over the calibrated phone) | -64.9 | `sim/beacon_margin.py` | `docs/sensitivity/beacon_margin.json` |
+| 94.65 % | Dedicated +10 dBm beacon, 10 m GPS error: the one worst case still below 95 % | 94.65 | `sim/beacon_margin.py` | `docs/sensitivity/beacon_margin.json` |
 | sensitivity base | Sensitivity base: warned ≥ 3 s % (must equal R1) | 98.05 | `sim/sensitivity.py` | `docs/sensitivity/sensitivity.json` |
 | sensitivity top | Assumption that moves warned ≥ 3 s the most | Beacon transmit power (dB vs calibrated): 36.45 % (worst) to 99.45 % (best) | `sim/sensitivity.py` | `docs/sensitivity/sensitivity.json` |
 | 11 fixed beacons | Pilot corridor fixed beacons (8 unsignalled crossings + 0 bus stops + 2 school gates + 1 campus gate) | 11 | `analysis/pilot_osm.py` | `docs/pilot/sites.json` |
-| $1,420 | Pilot beacon hardware (11 fixed + 50 vehicle beacons, prototype prices, EST) | 1420.0 | `analysis/pilot_osm.py` | `docs/pilot/sites.json` |
+| $8,315–9,591 | Pilot total incl. 15 % contingency, 11 fixed beacons (EST); same total in pilot_budget.md and pilot_plan.md | $8,315–9,591 | `analysis/pilot_osm.py` | `docs/pilot/sites.json, docs/pilot_budget.md, docs/pilot/pilot_plan.md` |
 
 ## Sensitivity (SIM-CAL, one factor at a time, 2,000 crossings per point)
 
@@ -50,6 +52,7 @@ Labels: SIM = simulated, SIM-CAL = simulated with radio calibrated from our real
 | `sim/stress.py` | `--trials 2000` | `--trials 20` |
 | `sim/wrist_duty.py` | `(defaults)` | `--trials 20` |
 | `sim/sensitivity.py` | `(defaults)` | `--n 40` |
+| `sim/beacon_margin.py` | `(defaults)` | `--n 20` |
 | `sim/gen_city_data.py` | `(defaults)` | `(defaults)` |
 | `sim/make_traces.py` | `(defaults)` | `(defaults)` |
 | `analysis/power_calc.py` | `(defaults)` | `(defaults)` |
