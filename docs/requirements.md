@@ -28,5 +28,7 @@ in simulation is not a field result.
 
 Summary (v1.3): 17 pass, 1 partial (R18), 0 fail. R13 now passes on an estimate with a 300 mAh cell (the 2-day target is unchanged). R2, R10, R11 were measured with v1.1; v1.2 only keeps an existing warning longer, so the first-warning results do not change.
 
+Sensitivity (`docs/sensitivity/sensitivity.md`): R1 holds at the base assumptions only. At a realistic worst value of beacon power (−8 dB: 36.5 %), body blocking (20 dB: 73.7 %) or GPS error (10 m RMS: 88.8 %) warned ≥ 3 s falls below 95 %, so R1 must be confirmed in the pilot.
+
 Not yet verified at all: real blind users, real riders, a busy real junction, iPhone background scanning, battery
 measurements on our own boards.
