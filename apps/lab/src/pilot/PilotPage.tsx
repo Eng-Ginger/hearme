@@ -40,7 +40,7 @@ export function PilotPage() {
         <div><b>{(c.length_m / 1000).toFixed(1)} km</b> corridor, passes the campus gate</div>
         <div><b>{c.unsignalled}</b> unsignalled crossings ({c.unsignalled_near_school_or_stop} near a school), {c.signalled} signalled</div>
         <div><b>{c.schools}</b> schools within 300 m · <b>{c.bus_stops}</b> bus stops in OSM</div>
-        <div><b>{k.fixed_beacons}</b> fixed beacons (${k.fixed_pilot_usd}) + <b>{k.vehicle_beacons}</b> vehicle beacons (${k.vehicle_pilot_usd}) = <b>${k.hardware_pilot_usd.toLocaleString()}</b> hardware (estimate; budget line $1,400)</div>
+        <div><b>{k.fixed_beacons}</b> fixed beacons (${k.fixed_line_usd[0]}–{k.fixed_line_usd[1]}) + 50 vehicle beacons. Pilot total <b>${k.total_usd[0].toLocaleString()}–{k.total_usd[1].toLocaleString()}</b> (estimate, incl. 15 % contingency)</div>
       </div>
       <div ref={el} className="pl-map" role="region" aria-label="Map of the pilot corridor. The same sites are listed in the table below." />
       <p className="pl-legend"><span style={{ background: "#ffb000" }} /> corridor <span style={{ background: COLOR.crossing }} /> unsignalled crossing

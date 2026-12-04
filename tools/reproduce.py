@@ -56,6 +56,15 @@ def req_counts():
                 fail=sum(r.startswith("FAIL") for r in res))
 
 
+def pilot_total():
+    lo, hi = j("docs/pilot/sites.json")["cost"]["total_usd"]
+    txt = f"${lo:,}–{hi:,}"
+    for p in ("docs/pilot_budget.md", "docs/pilot/pilot_plan.md"):
+        if f"**{txt}**" not in (ROOT / p).read_text(encoding="utf-8"):
+            return f"{txt} (MISSING in {p})"
+    return txt
+
+
 def sens_top():
     s = j("docs/sensitivity/sensitivity.json")["factors"]
     return max(s, key=lambda k: abs(s[k]["worst"]["warned_ge3_pct"] - s[k]["best"]["warned_ge3_pct"]))
@@ -98,8 +107,8 @@ KEY = [
      sens_top, None, "sim/sensitivity.py", "docs/sensitivity/sensitivity.json"),
     ("11 fixed beacons", "Pilot corridor fixed beacons (8 unsignalled crossings + 0 bus stops + 2 school gates + 1 campus gate)",
      lambda: j("docs/pilot/sites.json")["cost"]["fixed_beacons"], 11, "analysis/pilot_osm.py", "docs/pilot/sites.json"),
-    ("$1,420", "Pilot beacon hardware (11 fixed + 50 vehicle beacons, prototype prices, EST)",
-     lambda: j("docs/pilot/sites.json")["cost"]["hardware_pilot_usd"], 1420, "analysis/pilot_osm.py", "docs/pilot/sites.json"),
+    ("$8,315–9,591", "Pilot total incl. 15 % contingency, 11 fixed beacons (EST); same total in pilot_budget.md and pilot_plan.md",
+     lambda: pilot_total(), "$8,315–9,591", "analysis/pilot_osm.py", "docs/pilot/sites.json, docs/pilot_budget.md, docs/pilot/pilot_plan.md"),
 ]
 
 

@@ -54,17 +54,128 @@
   "fixed_beacons": 11,
   "fixed_beacons_one_per_junction": 6,
   "unsignalled_junctions": 3,
-  "fixed_pilot_usd": 220.0,
   "fixed_volume_usd": [
    33.0,
    110.0
   ],
-  "vehicle_beacons": 50,
-  "vehicle_pilot_usd": 1200.0,
-  "hardware_pilot_usd": 1420.0,
-  "budget_hardware_lines_usd": 1400.0,
-  "delta_vs_budget_usd": 20.0,
-  "new_total_estimate_usd": 10423
+  "budget_lines": [
+   {
+    "item": "Retrofit vehicle beacons with GPS",
+    "qty": 50,
+    "unit_usd": [
+     12.0,
+     24.0
+    ],
+    "total_usd": [
+     600.0,
+     1200.0
+    ]
+   },
+   {
+    "item": "Stop / crossing / gate beacons with enclosures",
+    "qty": 11,
+    "unit_usd": [
+     30.0,
+     60.0
+    ],
+    "total_usd": [
+     330.0,
+     660.0
+    ]
+   },
+   {
+    "item": "Wristbands",
+    "qty": 20,
+    "unit_usd": [
+     10.0,
+     19.0
+    ],
+    "total_usd": [
+     200.0,
+     380.0
+    ]
+   },
+   {
+    "item": "Android test phones",
+    "qty": 4,
+    "unit_usd": [
+     150.0,
+     150.0
+    ],
+    "total_usd": [
+     600.0,
+     600.0
+    ]
+   },
+   {
+    "item": "Fitting and mounting",
+    "qty": 1,
+    "unit_usd": [
+     1000.0,
+     1000.0
+    ],
+    "total_usd": [
+     1000.0,
+     1000.0
+    ]
+   },
+   {
+    "item": "Ethics approval, permits and insurance",
+    "qty": 1,
+    "unit_usd": [
+     1000.0,
+     1000.0
+    ],
+    "total_usd": [
+     1000.0,
+     1000.0
+    ]
+   },
+   {
+    "item": "Compensation for 20 participants",
+    "qty": 1,
+    "unit_usd": [
+     2000.0,
+     2000.0
+    ],
+    "total_usd": [
+     2000.0,
+     2000.0
+    ]
+   },
+   {
+    "item": "Orientation-and-mobility instructors and sighted guides",
+    "qty": 1,
+    "unit_usd": [
+     1500.0,
+     1500.0
+    ],
+    "total_usd": [
+     1500.0,
+     1500.0
+    ]
+   }
+  ],
+  "subtotal_usd": [
+   7230.0,
+   8340.0
+  ],
+  "contingency_usd": [
+   1085,
+   1251
+  ],
+  "total_usd": [
+   8315,
+   9591
+  ],
+  "fixed_line_usd": [
+   330.0,
+   660.0
+  ],
+  "vehicle_line_usd": [
+   600.0,
+   1200.0
+  ]
  },
  "sites": [
   {

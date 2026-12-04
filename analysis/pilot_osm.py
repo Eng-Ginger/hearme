@@ -20,8 +20,17 @@ BUFFER = 60.0                  # m: a crossing / stop belongs to the corridor if
 NEAR = 300.0                   # m: "near a school or a bus stop"
 MERGE = 40.0                   # m: crossing nodes closer than this are one crossing (both carriageways of a divided road)
 SIGNAL_R = 30.0                # m: a crossing this close to a highway=traffic_signals node counts as signalled
-COST = dict(fixed_pilot=20.0, fixed_volume=(3.0, 10.0), vehicle_pilot=24.0, vehicles=50,
-            budget_fixed_line=200.0, budget_vehicle_line=1200.0, budget_total=10400.0)   # docs/pilot_budget.md, docs/bom.md
+# Pilot budget of the written submission (USD ranges, ESTIMATES). The fixed-beacon line scales with the corridor count.
+BUDGET = [("Retrofit vehicle beacons with GPS", 50, (12.0, 24.0)),
+          ("Stop / crossing / gate beacons with enclosures", None, (30.0, 60.0)),   # count = fixed beacons from OSM
+          ("Wristbands", 20, (10.0, 19.0)),
+          ("Android test phones", 4, (150.0, 150.0)),
+          ("Fitting and mounting", 1, (1000.0, 1000.0)),
+          ("Ethics approval, permits and insurance", 1, (1000.0, 1000.0)),
+          ("Compensation for 20 participants", 1, (2000.0, 2000.0)),
+          ("Orientation-and-mobility instructors and sighted guides", 1, (1500.0, 1500.0))]
+CONTINGENCY = 0.15
+FIXED_VOLUME = (3.0, 10.0)   # docs/bom.md, infrastructure beacon at volume
 
 
 def refresh():
@@ -154,13 +163,15 @@ def main():
         m = next((k for k in junctions if any(math.dist(c["p"], x["p"]) <= 80 for x in k)), None)
         (m.append(c) if m is not None else junctions.append([c]))
     n_fixed_junction = len(junctions) + len(best["stops"]) + len(best["schools"]) + 1
-    cost = dict(fixed_beacons=n_fixed, fixed_beacons_one_per_junction=n_fixed_junction, unsignalled_junctions=len(junctions), fixed_pilot_usd=n_fixed * COST["fixed_pilot"],
-                fixed_volume_usd=[n_fixed * COST["fixed_volume"][0], n_fixed * COST["fixed_volume"][1]],
-                vehicle_beacons=COST["vehicles"], vehicle_pilot_usd=COST["vehicles"] * COST["vehicle_pilot"])
-    cost["hardware_pilot_usd"] = cost["fixed_pilot_usd"] + cost["vehicle_pilot_usd"]
-    cost["budget_hardware_lines_usd"] = COST["budget_fixed_line"] + COST["budget_vehicle_line"]
-    cost["delta_vs_budget_usd"] = cost["hardware_pilot_usd"] - cost["budget_hardware_lines_usd"]
-    cost["new_total_estimate_usd"] = round(COST["budget_total"] + cost["delta_vs_budget_usd"] * 1.15)
+    cost = dict(fixed_beacons=n_fixed, fixed_beacons_one_per_junction=n_fixed_junction, unsignalled_junctions=len(junctions), fixed_volume_usd=[n_fixed * FIXED_VOLUME[0], n_fixed * FIXED_VOLUME[1]])
+    lines = []
+    for name, qty, (lo_, hi_) in BUDGET:
+        q = n_fixed if qty is None else qty
+        lines.append(dict(item=name, qty=q, unit_usd=[lo_, hi_], total_usd=[q * lo_, q * hi_]))
+    sub = [sum(l["total_usd"][i] for l in lines) for i in (0, 1)]
+    cost.update(budget_lines=lines, subtotal_usd=sub, contingency_usd=[int(CONTINGENCY * x + 0.5) for x in sub],   # half-up rounding
+                total_usd=[int(x * (1 + CONTINGENCY) + 0.5) for x in sub],
+                fixed_line_usd=lines[1]["total_usd"], vehicle_line_usd=lines[0]["total_usd"])
     (a0, b0) = best["a"], best["b"]; (mx, my), (ux, uy) = best["axis"]
     ends = [ll(mx + ux * v, my + uy * v) for v in (a0, b0)]
     area = dict(osm_timestamp=j.get("osm3s", {}).get("timestamp_osm_base"), radius_m=RADIUS,
@@ -233,20 +244,22 @@ def main():
     L += ["", f"**Chosen: {best['road']}**, {CORRIDOR_LEN/1000:.1f} km, from {ends[0][0]:.5f}, {ends[0][1]:.5f} to {ends[1][0]:.5f}, {ends[1][1]:.5f}. "
           f"It has the most unsignalled crossings near schools ({len(best['hot'])}), {n_unsig} unsignalled crossings in all, "
           f"{len(best['schools'])} schools within {NEAR:.0f} m, and passes the campus gate.", "",
-          "## Beacons and cost (estimates)", "", "| Item | Count | Pilot price | Total |", "|---|---|---|---|",
-          f"| Unsignalled crossings | {n_unsig} | $20 | ${n_unsig*20:,.0f} |",
-          f"| Bus stops (none in OSM) | {len(best['stops'])} | $20 | ${len(best['stops'])*20:,.0f} |",
-          f"| School gates | {len(best['schools'])} | $20 | ${len(best['schools'])*20:,.0f} |",
-          "| Campus gate | 1 | $20 | $20 |",
-          f"| **Fixed beacons** | **{n_fixed}** | | **${cost['fixed_pilot_usd']:,.0f}** (at volume $3-10 each: ${cost['fixed_volume_usd'][0]:,.0f}-{cost['fixed_volume_usd'][1]:,.0f}) |",
-          f"| Vehicle beacons (pilot plan) | 50 | $24 | ${cost['vehicle_pilot_usd']:,.0f} |",
-          f"| **Beacon hardware** | | | **${cost['hardware_pilot_usd']:,.0f}** |", "",
+          "## Beacons", "", "| Item | Count |", "|---|---|",
+          f"| Unsignalled crossings | {n_unsig} |", f"| Bus stops (none in OSM) | {len(best['stops'])} |",
+          f"| School gates | {len(best['schools'])} |", "| Campus gate | 1 |", f"| **Fixed beacons** | **{n_fixed}** |", "",
           f"The {n_unsig} unsignalled crossings sit at {len(junctions)} junctions. One beacon per junction (BLE range ≥ 40 m, R12) would need "
-          f"only {n_fixed_junction} fixed beacons (${n_fixed_junction*20:,}); the count above keeps one beacon per crossing arm, as specified.", "",
-          f"The pilot budget (`docs/pilot_budget.md`) has $1,400 for this hardware (50 vehicle beacons $1,200 + 10 fixed beacons $200). "
-          f"This corridor needs {n_fixed} fixed beacons, so hardware is **${cost['delta_vs_budget_usd']:+,.0f}**; with 15 % contingency the "
-          f"pilot total moves from ≈ $10,400 to **≈ ${cost['new_total_estimate_usd']:,}** (estimate). Prices are the prototype prices in "
-          "`docs/bom.md`, not quotes. Signalled crossings get no beacon (the signal already gives a safe phase).", "",
+          f"only {n_fixed_junction} fixed beacons; the count above keeps one beacon per crossing arm. Signalled crossings get no beacon.", "",
+          "## Pilot budget (ESTIMATE, USD; same table as `docs/pilot_budget.md` and the written submission)", "",
+          "| Item | Qty | Unit | Total |", "|---|---|---|---|"]
+    for l in cost["budget_lines"]:
+        u = l["unit_usd"]; t = l["total_usd"]
+        rng = (lambda v: f"${v[0]:,.0f}" if v[0] == v[1] else f"${v[0]:,.0f}–{v[1]:,.0f}")
+        L.append(f"| {l['item']} | {l['qty']} | {rng(u)} | {rng(t)} |")
+    L += [f"| Subtotal | | | ${cost['subtotal_usd'][0]:,.0f}–{cost['subtotal_usd'][1]:,.0f} |",
+          f"| Contingency 15 % | | | ${cost['contingency_usd'][0]:,.0f}–{cost['contingency_usd'][1]:,.0f} |",
+          f"| **Total** | | | **${cost['total_usd'][0]:,}–{cost['total_usd'][1]:,}** |", "",
+          f"At volume the fixed beacons would cost ${cost['fixed_volume_usd'][0]:,.0f}–{cost['fixed_volume_usd'][1]:,.0f} (`docs/bom.md`). "
+          "Prices are estimates, not quotes.", "",
           "## Sites (check each on site)", "", "| # | Type | Beacon | Lat, lon | OSM tag / name | Near school |", "|---|---|---|---|---|---|"]
     for i, s_ in enumerate(sites, 1):
         what = s_.get("name") or ("signalled" if s_.get("signalled") else f"crossing={s_['osm_kind']}")

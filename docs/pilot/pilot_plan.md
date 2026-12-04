@@ -28,21 +28,35 @@ Rule: a 2.5 km stretch of one named main road that passes a campus gate, scored 
 
 **Chosen: Sheikh Ammar Bin Hummaid Street**, 2.5 km, from 25.39352, 55.50083 to 25.41348, 55.51252. It has the most unsignalled crossings near schools (2), 8 unsignalled crossings in all, 2 schools within 300 m, and passes the campus gate.
 
-## Beacons and cost (estimates)
+## Beacons
 
-| Item | Count | Pilot price | Total |
+| Item | Count |
+|---|---|
+| Unsignalled crossings | 8 |
+| Bus stops (none in OSM) | 0 |
+| School gates | 2 |
+| Campus gate | 1 |
+| **Fixed beacons** | **11** |
+
+The 8 unsignalled crossings sit at 3 junctions. One beacon per junction (BLE range ≥ 40 m, R12) would need only 6 fixed beacons; the count above keeps one beacon per crossing arm. Signalled crossings get no beacon.
+
+## Pilot budget (ESTIMATE, USD; same table as `docs/pilot_budget.md` and the written submission)
+
+| Item | Qty | Unit | Total |
 |---|---|---|---|
-| Unsignalled crossings | 8 | $20 | $160 |
-| Bus stops (none in OSM) | 0 | $20 | $0 |
-| School gates | 2 | $20 | $40 |
-| Campus gate | 1 | $20 | $20 |
-| **Fixed beacons** | **11** | | **$220** (at volume $3-10 each: $33-110) |
-| Vehicle beacons (pilot plan) | 50 | $24 | $1,200 |
-| **Beacon hardware** | | | **$1,420** |
+| Retrofit vehicle beacons with GPS | 50 | $12–24 | $600–1,200 |
+| Stop / crossing / gate beacons with enclosures | 11 | $30–60 | $330–660 |
+| Wristbands | 20 | $10–19 | $200–380 |
+| Android test phones | 4 | $150 | $600 |
+| Fitting and mounting | 1 | $1,000 | $1,000 |
+| Ethics approval, permits and insurance | 1 | $1,000 | $1,000 |
+| Compensation for 20 participants | 1 | $2,000 | $2,000 |
+| Orientation-and-mobility instructors and sighted guides | 1 | $1,500 | $1,500 |
+| Subtotal | | | $7,230–8,340 |
+| Contingency 15 % | | | $1,085–1,251 |
+| **Total** | | | **$8,315–9,591** |
 
-The 8 unsignalled crossings sit at 3 junctions. One beacon per junction (BLE range ≥ 40 m, R12) would need only 6 fixed beacons ($120); the count above keeps one beacon per crossing arm, as specified.
-
-The pilot budget (`docs/pilot_budget.md`) has $1,400 for this hardware (50 vehicle beacons $1,200 + 10 fixed beacons $200). This corridor needs 11 fixed beacons, so hardware is **$+20**; with 15 % contingency the pilot total moves from ≈ $10,400 to **≈ $10,423** (estimate). Prices are the prototype prices in `docs/bom.md`, not quotes. Signalled crossings get no beacon (the signal already gives a safe phase).
+At volume the fixed beacons would cost $33–110 (`docs/bom.md`). Prices are estimates, not quotes.
 
 ## Sites (check each on site)
 
