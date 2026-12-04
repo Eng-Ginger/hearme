@@ -21,7 +21,7 @@ export const TOUR_STEPS: TourStep[] = [
   { dur: 10, card: "none", slide: "Delivery rider scenario",
     caption: "No new hardware: a delivery rider's phone becomes the beacon." },
   { dur: 10, card: "results", slide: "Results",
-    caption: "Simulated: close calls 193 → 11.5 per 1,000 crossings (real-phone calibration). Real test: heard to about 70 m. Cost: about $1.17 per protected person in Dubai." },
+    caption: "Simulated: close calls 193 → 10.0 per 1,000 crossings (real-phone calibration, receiver v1.2). Real test: heard to about 70 m. Cost: about $1.17 per protected person in Dubai." },
   { dur: 5, card: "end", slide: "End",
     caption: "That was HearMe. Explore it yourself, try the impact calculator or open the phone app." },
 ];

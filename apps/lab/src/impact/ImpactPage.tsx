@@ -7,7 +7,7 @@ const VOP = data.value_of_prevention_usd;
 const SEV_LABEL: Record<Sev, string> = { fatal: "Fatal", serious: "Serious", slight: "Slight" };
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
-function fromPreset(id: PresetId): Inputs {
+export function fromPreset(id: PresetId): Inputs {
   const p = data.presets[id];
   const sh = p.pedestrian_share.value;
   return {

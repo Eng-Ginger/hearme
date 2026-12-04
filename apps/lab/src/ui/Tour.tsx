@@ -36,7 +36,7 @@ export function TourOverlay({ onExplore, onExit }: { onExplore: () => void; onEx
         <div className="tour-card" role="region" aria-label="Results">
           <div className="tour-card-tag">Simulated + real test</div>
           <dl>
-            <div><dt>Close calls per 1,000 crossings</dt><dd>193 → 11.5</dd><p>Simulated, with radio values calibrated from our real two-phone test</p></div>
+            <div><dt>Close calls per 1,000 crossings</dt><dd>193 → 10.0</dd><p>Simulated, with radio values calibrated from our real two-phone test</p></div>
             <div><dt>Real test range</dt><dd>≈ 70 m</dd><p>Android phone to iPhone, on campus</p></div>
             <div><dt>Cost per protected person</dt><dd>≈ $1.17</dd><p>Dubai, impact calculator defaults (an estimate)</p></div>
           </dl>

@@ -155,6 +155,10 @@ Calibrated with our real two-phone field test (4.2 dB scatter). Receiver v1.2 (n
 | Requirements (18) and threats | 17 pass, 1 partial (two-way), 0 fail | [`docs/requirements.md`](docs/requirements.md), [`docs/threats.md`](docs/threats.md) |
 | Power and carbon | wristband 2.30 days on a 300 mAh cell (2.02 as built, 2 h walking; was 1.15 / 1.53 days on 150 / 200 mAh); parked beacon 4.5 µA, 0.03 % of a 36 V 10 Ah pack per month; beacon 0.4–2 kg CO₂e (estimates) | [`docs/sustainability.md`](docs/sustainability.md), [`docs/stress/wrist_duty.md`](docs/stress/wrist_duty.md) |
 | Accessibility | axe-core: 14 serious → 0 on every page; vibration-only mode; EN/AR/UR/HI/FR | [`docs/a11y/accessibility.md`](docs/a11y/accessibility.md) |
+| Listening test (real people) | anonymous 3-minute test of the real alert engine; live results by group | [/listen.html](https://hearme-lab.vercel.app/listen.html), [results](https://hearme-lab.vercel.app/listen-results.html), [`docs/listening/README.md`](docs/listening/README.md) |
+| Pilot corridor (OpenStreetMap) | Sheikh Ammar Bin Hummaid St by Ajman University: 8 unsignalled crossings, 2 school gates, campus gate = 11 fixed beacons; beacon hardware $1,420 vs $1,400 budgeted (EST; OSM incomplete, no bus stops mapped) | [/pilot.html](https://hearme-lab.vercel.app/pilot.html), [`docs/pilot/pilot_plan.md`](docs/pilot/pilot_plan.md) |
+| Sensitivity | base 98.05 % warned ≥ 3 s; three realistic worst cases break 95 %: beacon power −8 dB (36.5 %), body blocking 20 dB (73.7 %), GPS error 10 m (88.8 %); transmit power matters most (SIMULATED, one factor at a time) | [`docs/sensitivity/sensitivity.md`](docs/sensitivity/sensitivity.md) |
+| Reproducibility | `python tools/reproduce.py` (full) / `--quick` (CI on every push); every key number traced to a script and file | [`docs/results_provenance.md`](docs/results_provenance.md) |
 
 ## Honest status
 

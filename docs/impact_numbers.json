@@ -1,0 +1,13 @@
+{
+ "generated_by": "tools/impact_numbers.ts",
+ "note": "ESTIMATE with the impact page defaults (docs/impact.md)",
+ "dubai": {
+  "upfront_cost_usd": 53640,
+  "beacon_cost_usd": 17000,
+  "wristband_cost_usd": 36640,
+  "cost_per_protected_person_usd": 1.17,
+  "receivers": 45800,
+  "injuries_avoided_per_year": 0.12,
+  "bcr": 1.44
+ }
+}
