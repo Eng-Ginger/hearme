@@ -268,7 +268,9 @@ def write_md(path, a, cal, mc_res, orig, seed, n, labels, n_orig):
         g0, g1 = orig.get("gps", {}).get("share_ge3"), mc_res["gps"]["share_ge3"]
         if g0 is not None:
             L += ["", f"In plain words: with the radio behaving as measured, HearMe (GPS) gives at least 3 s of warning in "
-                      f"{100 * g1:.0f} % of crossings, compared with {100 * g0:.0f} % in the original simulation."]
+                      f"{100 * g1:.0f} % of crossings, compared with {100 * g0:.0f} % in the original simulation.",
+                  "", "The headline numbers for the current receiver with this same calibration are in `docs/results/two_way.md` "
+                  "(the stored run in `calibrated_mc.json` was made with receiver v1.1)."]
     L += ["", "## Limits", "",
           "- One pair of phones, one place, one day. Other phones and streets will differ by several dB.",
           "- The beacon was a phone, not the +10 dBm HearMe hardware. Real e-bike beacons should reach farther.",

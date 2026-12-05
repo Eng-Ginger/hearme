@@ -47,7 +47,7 @@ function Help() {
   }, []);
   if (!open) return null;
   const rows = [["D", "Start director mode (scripted 85 s video sequence)"], ["Esc", "Stop director mode"], ["C", "Captions on/off"], ["B", "Blind mode / sighted view"],
-    ["H", "Cycle HearMe OFF / ON / AVAS sound only"], ["1-5", "Scenarios"], ["← →", "Walk along the kerb"], ["Q", "Quality auto / high / medium / low"], ["P / F / W", "Panel / phone / wristband"], ["L", "Speech language EN / AR"], ["Space", "Pause"], ["Drag", "Look around"]];
+    ["H", "Cycle HearMe OFF / ON / AVAS sound only"], ["1-6", "Scenarios: 1 campus gate, 2 bus stop, 3 night, 4 two bikes, 5 delivery rider, 6 two-way"], ["← →", "Walk along the kerb"], ["Q", "Quality auto / high / medium / low"], ["P / F / W", "Panel / phone / wristband"], ["L", "Speech language EN / AR"], ["Space", "Pause"], ["Drag", "Look around"]];
   return (
     <div className="help" role="dialog" aria-label="Keyboard shortcuts" onClick={() => setOpen(false)}>
       <h2>Keyboard shortcuts</h2>
@@ -110,7 +110,7 @@ function Lab() {
         case " ": e.preventDefault(); store.set({ paused: !s.paused }); if (!s.paused) speech.cancel(); break;
         case "q": { const order = ["auto", "high", "medium", "low"] as const; store.set({ quality: order[(order.indexOf(s.quality) + 1) % 4], hint: "" }); break; }
         case "arrowleft": case "arrowright": e.preventDefault(); camCtl.walk = walkDir(e.key, camCtl.yaw); break;
-        case "1": case "2": case "3": case "4": case "5": loadScenario(SCENARIOS[Number(e.key) - 1].id); break;
+        case "1": case "2": case "3": case "4": case "5": case "6": loadScenario(SCENARIOS[Number(e.key) - 1].id); break;
       }
     };
     const ku = (e: KeyboardEvent) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") camCtl.walk = 0; };

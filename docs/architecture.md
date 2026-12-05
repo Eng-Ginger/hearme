@@ -65,7 +65,8 @@ places are announced separately. Unverified packets still warn (fail-safe). Deta
 and defaults: `protocol/SPEC.md` section 8.
 
 Alert outputs: wristband vibration patterns (intensity and rhythm by level); phone
-speech in English and Arabic.
+speech and text in English and Arabic from the receiver core, plus Urdu, Hindi and French in the phone app
+(5 languages, right-to-left for Arabic and Urdu); vibration-only mode with side patterns.
 
 ## 4. Data flow and privacy
 

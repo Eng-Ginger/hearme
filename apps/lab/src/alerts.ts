@@ -42,7 +42,10 @@ export function installAlertRouting() {
       speech.lang = ui.lang;
       speech.speak(a.text_en, a.text_ar, level + (a.kind === "vehicle_urgent" ? 1 : 0));
     }
-    for (const fn of hapticSubs) fn(hapticFor(a), LABEL[a.kind], level);
+    // wristband: the side/urgency patterns of the phone app and the report (left 2 short, right 3 short, urgent 1 long)
+    const band = vibOnlyPattern(a);
+    const bandLabel = a.kind === "vehicle_urgent" ? "Urgent: 1 long" : a.side === "left" && band ? "Left: 2 short" : a.side === "right" && band ? "Right: 3 short" : LABEL[a.kind];
+    for (const fn of hapticSubs) fn(band ?? hapticFor(a), bandLabel, level);
     if (a.kind.startsWith("vehicle")) store.set({ edgeFlash: { side: a.side, level, at: performance.now() } });
   });
 }

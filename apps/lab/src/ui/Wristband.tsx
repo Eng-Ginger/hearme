@@ -38,7 +38,7 @@ export function Wristband() {
         <div className="wrist-brand">HearMe band</div>
       </div>
       <div className="wrist-legend">
-        <span><i className="p-slow" />nearby</span><span><i className="p-fast" />approaching</span><span><i className="p-long" />bus</span>
+        <span>◀ left: 2 short</span><span>right ▶: 3 short</span><span>urgent: 1 long</span>
       </div>
     </div>
   );

@@ -61,7 +61,7 @@ Conclusions:
   have no 32 kHz crystal, which limits how deep it can sleep between windows
   (measure before relying on the 9 mA idle figure).
 - A production band on an nRF52-class SoC could last on the order of a week or more on
-  150-200 mAh. Motor energy is small; scanning dominates.
+  the earlier 150-200 mAh cell. Motor energy is small; scanning dominates.
 - Charging: TP4056 at ~130 mA (R3 = 10k) refills the v1.3 300 mAh cell in roughly 3 hours.
 
 ## 3. Vehicle beacon

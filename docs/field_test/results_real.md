@@ -43,9 +43,11 @@ Same seed (20270101) and N (2000 attempts per condition) as the original run. On
 | HearMe RSSI-only | original (simulated) | 99.9 % | 11.45 s | 86.0 | 16.311 | 50.1 s |
 | HearMe RSSI-only | **calibrated with real measurements** | 91.9 % | 7.48 s | 110.0 | 10.870 | 32.5 s |
 | HearMe with GPS | original (simulated) | 99.6 % | 8.61 s | 0.0 | 0.036 | 7.9 s |
-| HearMe with GPS | **calibrated with real measurements** | 98.0 % | 7.67 s | 11.5 | 0.020 | 6.8 s |
+| HearMe with GPS | **calibrated with real measurements** (receiver v1.1, earlier) | 98.0 % | 7.67 s | 11.5 | 0.020 | 6.8 s |
 
 In plain words: with the radio behaving as measured, HearMe (GPS) gives at least 3 s of warning in 98 % of crossings, compared with 100 % in the original simulation.
+
+The table above is the receiver used when this run was made (v1.1, earlier). Current receiver v1.2 with the same calibration: 98.05 % warned ≥ 3 s and 10.0 close calls per 1,000 (`docs/results/two_way.md`).
 
 ## Limits
 

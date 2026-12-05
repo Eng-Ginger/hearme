@@ -67,7 +67,7 @@ export function ScenarioBlurb() {
   const hint = useUI((s) => s.hint);
   if (director || blind) return null;
   const sc = SCENARIOS.find((x) => x.id === id);
-  return <div className="blurb"><b>{sc?.name}</b> — {sc?.blurb}<span>{hint || "Drag to look around · D director · B blind · H HearMe mode · 1-4 scenarios · ? help"}</span></div>;
+  return <div className="blurb"><b>{sc?.name}</b> — {sc?.blurb}<span>{hint || "Drag to look around · D director · B blind · H HearMe mode · 1-6 scenarios · ? help"}</span></div>;
 }
 
 export function PhoneFrame() {
