@@ -4,10 +4,14 @@
  *  - passive NimBLE scan, keeps manufacturer data with company ID 0xFFFF
  *  - feeds lib/hearme_receiver (C port of sim/receiver.py), 10 Hz tick
  *  - haptics: PWM on GPIO5 (vibration motor through a transistor)
- *        slow double pulse  = aware / vehicle nearby
- *        fast pulses        = warn (faster + stronger for urgent; urgent repeats while it lasts)
- *        long buzz          = bus arriving
- *        single short tick  = place (bus stop / crossing / school zone)
+ *        side patterns, same as the phone app's vibration-only mode and the Lab band
+ *        (receiver-core VIB_PRESETS / DEFAULT_VIB):
+ *        2 short            = vehicle warning from the LEFT
+ *        3 short            = vehicle warning from the RIGHT
+ *        2 long             = vehicle warning, side unknown / ahead / behind
+ *        1 long             = URGENT (repeats while it lasts)
+ *        slow double pulse  = aware / vehicle nearby (soft)
+ *        single short tick  = place or bus arriving (bus stop / crossing / school zone)
  *  - status LED GPIO8, button GPIO9 (BOOT): short press = ack (stop + 10 s quiet for
  *    non-urgent repeats), long press = mute/unmute aware/place/bus cues.
  *    warn and urgent are never muted.
@@ -75,13 +79,11 @@ static double now_s() { return base_unix + millis() / 1000.0; }
 // ------------------------------------------------------------------ haptics
 struct Step { uint16_t on_ms, off_ms; uint8_t duty; uint16_t tone_hz; };
 static const Step PAT_AWARE[] = { {150, 150, 170, 440}, {150, 0, 170, 440} };
-static const Step PAT_WARN[] = { {80, 80, 220, 880}, {80, 80, 220, 880}, {80, 80, 220, 880},
-                                 {80, 80, 220, 880}, {80, 80, 220, 880}, {80, 0, 220, 880} };
-static const Step PAT_URGENT[] = { {45, 35, 255, 1760}, {45, 35, 255, 1760}, {45, 35, 255, 1760},
-                                   {45, 35, 255, 1760}, {45, 35, 255, 1760}, {45, 35, 255, 1760},
-                                   {45, 35, 255, 1760}, {45, 35, 255, 1760}, {45, 35, 255, 1760},
-                                   {45, 0, 255, 1760} };
-static const Step PAT_BUS[] = { {900, 0, 200, 330} };
+// timings (ms) = receiver-core VIB_PRESETS: two_short 150/120/150, three_short, two_long 450/200/450, one_long 900
+static const Step PAT_LEFT[] = { {150, 120, 230, 880}, {150, 0, 230, 880} };
+static const Step PAT_RIGHT[] = { {150, 120, 230, 1046}, {150, 120, 230, 1046}, {150, 0, 230, 1046} };
+static const Step PAT_OTHER[] = { {450, 200, 230, 660}, {450, 0, 230, 660} };
+static const Step PAT_URGENT[] = { {900, 0, 255, 1760} };
 static const Step PAT_PLACE[] = { {100, 0, 150, 660} };
 
 static const Step *pat = nullptr;
@@ -182,11 +184,15 @@ static uint32_t boost_until = 0;      // full-rate scanning until (millis)
 static void handle_event(const hm_rx_event_t *e) {
   print_event(e);
   if (!strcmp(e->kind, "place")) boost_until = millis() + HEARME_BOOST_S * 1000UL;   // crossing or bus stop near
-  if (!strcmp(e->kind, "vehicle_urgent")) play(PAT_URGENT, 10, 3);
-  else if (!strcmp(e->kind, "vehicle_warn")) play(PAT_WARN, 6, 2);
+  if (!strcmp(e->kind, "vehicle_urgent")) play(PAT_URGENT, 1, 3);
+  else if (!strcmp(e->kind, "vehicle_warn")) {
+    if (!strcmp(e->side, "left")) play(PAT_LEFT, 2, 2);
+    else if (!strcmp(e->side, "right")) play(PAT_RIGHT, 3, 2);
+    else play(PAT_OTHER, 2, 2);
+  }
   else if (muted) return;
   else if (!strcmp(e->kind, "vehicle_aware")) play(PAT_AWARE, 2, 1);
-  else if (!strcmp(e->kind, "bus_arriving")) play(PAT_BUS, 1, 1);
+  else if (!strcmp(e->kind, "bus_arriving")) play(PAT_PLACE, 1, 1);
   else if (!strcmp(e->kind, "place")) play(PAT_PLACE, 1, 0);
 }
 
@@ -211,7 +217,7 @@ static void status_poll() {
   }
   if (top == HM_LVL_URGENT && !pat && (int32_t)(now - ack_until) >= 0 && now - last_urgent_cue > 1500) {
     last_urgent_cue = now;
-    play(PAT_URGENT, 10, 3);
+    play(PAT_URGENT, 1, 3);
   }
 }
 

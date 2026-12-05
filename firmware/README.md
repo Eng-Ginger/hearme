@@ -74,10 +74,13 @@ for the vehicle unit. GPIO8 on the DevKitM-1 is a WS2812 RGB LED (`HEARME_LED_RG
 * Passive NimBLE scan (100 % duty cycle, duplicates on), keeps manufacturer data with company ID
   0xFFFF, queues it to `loop()`, which feeds `hm_rx_process_payload()`; `hm_rx_tick()` at 10 Hz.
 * Haptics: PWM on GPIO5 (motor through a transistor/driver, 5 kHz, 8 bit):
-  * slow double pulse: aware (vehicle nearby)
-  * fast pulses: warn; faster and stronger for urgent, repeated every 1.5 s while a track stays urgent
-  * long buzz (0.9 s): bus arriving
-  * single short tick: place (bus stop, crossing, school zone)
+  side patterns, the same as the phone app's vibration-only mode and the Lab band (receiver-core `VIB_PRESETS`):
+  * 2 short (150 / 120 / 150 ms): vehicle warning from the left
+  * 3 short: vehicle warning from the right
+  * 2 long (450 / 200 / 450 ms): vehicle warning, side unknown, ahead or behind
+  * 1 long (0.9 s): urgent, repeated every 1.5 s while a track stays urgent
+  * slow double pulse (soft): aware (vehicle nearby)
+  * single short tick: place or bus arriving (bus stop, crossing, school zone)
   A cue never interrupts a more urgent one.
 * Button GPIO9 (the BOOT button): short press = acknowledge (stop the cue, no urgent repeats for 10 s);
   long press (> 1 s) = mute/unmute aware, bus and place cues. Warn and urgent are never muted.

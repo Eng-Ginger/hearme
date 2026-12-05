@@ -64,7 +64,7 @@ downgrades need looser thresholds for 1.5 s, so alerts do not flicker. Buses and
 places are announced separately. Unverified packets still warn (fail-safe). Details
 and defaults: `protocol/SPEC.md` section 8.
 
-Alert outputs: wristband vibration patterns (intensity and rhythm by level); phone
+Alert outputs: wristband vibration patterns by side (left 2 short, right 3 short, urgent 1 long); phone
 speech and text in English and Arabic from the receiver core, plus Urdu, Hindi and French in the phone app
 (5 languages, right-to-left for Arabic and Urdu); vibration-only mode with side patterns.
 
